@@ -1,12 +1,38 @@
+const textEncoder = new TextEncoder();
+
 export class OSCMessage {
   address: string;
   types: string;
   args: number[];
 
   constructor(address: string, types: string, args: number[]) {
-    this.address = address;
-    this.types = "," + types;
-    this.args = args;
+    if (typeof address !== 'string' || address.length === 0 || address.includes('\0')) {
+      throw new RangeError(`Invalid OSC address: ${String(address)}`);
+    }
+    const normalizedAddr = address.startsWith('/') ? address : `/${address}`;
+    const normalizedTypes = types.startsWith(',') ? types.slice(1) : types;
+
+    if (normalizedTypes.length !== args.length) {
+      throw new RangeError(`OSC type/argument count mismatch: "${normalizedTypes}" vs ${args.length}`);
+    }
+
+    for (let i = 0; i < normalizedTypes.length; i++) {
+      const tag = normalizedTypes[i];
+      const val = args[i];
+      if (tag !== 'i' && tag !== 'f') {
+        throw new RangeError(`Unsupported OSC type tag: "${tag}"`);
+      }
+      if (typeof val !== 'number' || !Number.isFinite(val)) {
+        throw new RangeError(`Invalid non-finite OSC argument at index ${i}: ${String(val)}`);
+      }
+      if (tag === 'i' && (val < -2147483648 || val > 2147483647)) {
+        throw new RangeError(`OSC int32 argument out of range at index ${i}: ${val}`);
+      }
+    }
+
+    this.address = normalizedAddr;
+    this.types = `,${normalizedTypes}`;
+    this.args = [...args];
   }
 
   encode(): ArrayBuffer {
@@ -23,36 +49,27 @@ export class OSCMessage {
   }
 
   private stringToBuffer(str: string): Uint8Array {
-    const content = new TextEncoder().encode(str);
-    const len = content.length + 1; // null terminator
-    const paddedLen = Math.ceil(len / 4) * 4;
+    const content = textEncoder.encode(str);
+    const paddedLen = Math.ceil((content.length + 1) / 4) * 4;
     const buffer = new Uint8Array(paddedLen);
     buffer.set(content);
     return buffer;
   }
 
   private argsToBuffer(): Uint8Array {
-    let size = 0;
-    const tChars = this.types.substring(1).split("");
-    tChars.forEach(t => { 
-      if (t === "i" || t === "f") size += 4; 
-    });
-    
-    const buffer = new ArrayBuffer(size);
+    const tags = this.types.slice(1);
+    const buffer = new ArrayBuffer(tags.length * 4);
     const view = new DataView(buffer);
-    let offset = 0;
-    
-    tChars.forEach((t, idx) => {
-      if (t === "i") { 
-        view.setInt32(offset, this.args[idx], false); // false = big-endian (network byte order)
-        offset += 4; 
+
+    for (let i = 0; i < tags.length; i++) {
+      const offset = i * 4;
+      if (tags[i] === 'i') {
+        view.setInt32(offset, Math.trunc(this.args[i]), false);
+      } else {
+        view.setFloat32(offset, this.args[i], false);
       }
-      else if (t === "f") { 
-        view.setFloat32(offset, this.args[idx], false); // false = big-endian
-        offset += 4; 
-      }
-    });
-    
+    }
+
     return new Uint8Array(buffer);
   }
 }

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { oscService } from '../core/osc/OscService';
+import type { OscConfig } from '../core/osc/OscService';
 
 interface OscSettingsPanelProps {
   currentTuning: string;
@@ -35,7 +36,13 @@ export const OscSettingsPanel: React.FC<OscSettingsPanelProps> = ({ currentTunin
     return unsubscribe;
   }, []);
 
-  const handleChange = (key: keyof typeof config, value: any) => {
+  useEffect(() => {
+    if (isOpen) {
+      oscService.connect();
+    }
+  }, [isOpen]);
+
+  const handleChange = <K extends keyof OscConfig>(key: K, value: OscConfig[K]) => {
     oscService.setConfig({ [key]: value });
     setConfig(oscService.getConfig());
   };
@@ -138,8 +145,9 @@ export const OscSettingsPanel: React.FC<OscSettingsPanelProps> = ({ currentTunin
               overflow: 'hidden',
               whiteSpace: 'pre-wrap'
             }}
-            dangerouslySetInnerHTML={{ __html: status.log || 'Esperando mensajes...' }}
-          />
+          >
+            {status.log || 'Esperando mensajes...'}
+          </div>
         </div>      )}
     </div>
   );
