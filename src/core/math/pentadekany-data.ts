@@ -1,7 +1,12 @@
-const FACTORS = [1, 3, 5, 7, 9, 11];
-function getCombinations(arr, k) {
-    const result = [];
-    function backtrack(start, current) {
+interface RawPresetItem {
+    group: string;
+    name: string;
+    degrees: number[];
+}
+const FACTORS: number[] = [1, 3, 5, 7, 9, 11];
+function getCombinations(arr: number[], k: number): number[][] {
+    const result: number[][] = [];
+    function backtrack(start: number, current: number[]): void {
         if (current.length === k) {
             result.push([...current]);
             return;
@@ -15,29 +20,29 @@ function getCombinations(arr, k) {
     backtrack(0, []);
     return result;
 }
-function formatNote(combo) {
-    return combo.sort((a, b) => a - b).join('·');
+function formatNote(combo: number[]): string {
+    return [...combo].sort((a, b) => a - b).join('·');
 }
-const ratio_to_real_2_6 = {
+const ratio_to_real_2_6: Record<string, number> = {
     "1·3": 25, "1·5": 14, "1·7": 34, "1·9": 7, "1·11": 21,
     "3·5": 37, "3·7": 17, "3·9": 31, "3·11": 2,
     "5·7": 6, "5·9": 22, "5·11": 33,
     "7·9": 41, "7·11": 12, "9·11": 27
 };
-const ratio_to_real_4_6 = {
+const ratio_to_real_4_6: Record<string, number> = {
     "1·3·5·7": 30, "1·3·5·9": 3, "1·3·5·11": 16,
     "1·3·7·9": 24, "1·3·7·11": 35, "1·3·9·11": 9,
     "1·5·7·9": 13, "1·5·7·11": 26, "1·5·9·11": 40, "1·7·9·11": 20,
     "3·5·7·9": 36, "3·5·7·11": 8, "3·5·9·11": 23, "3·7·9·11": 1, "5·7·9·11": 32
 };
 function generate2_6_Pentadekany() {
-    const pentanies = [];
-    const hexanies = [];
-    const dekanies = [];
-    const trianies = [];
-    const dyanies = [];
-    const formatSubsetNotes26 = (combos) => {
-        return combos.sort((a, b) => ratio_to_real_2_6[formatNote(a)] - ratio_to_real_2_6[formatNote(b)])
+    const pentanies: RawPresetItem[] = [];
+    const hexanies: RawPresetItem[] = [];
+    const dekanies: RawPresetItem[] = [];
+    const trianies: RawPresetItem[] = [];
+    const dyanies: RawPresetItem[] = [];
+    const formatSubsetNotes26 = (combos: number[][]): string => {
+        return [...combos].sort((a, b) => ratio_to_real_2_6[formatNote(a)] - ratio_to_real_2_6[formatNote(b)])
             .map(formatNote).join(', ');
     };
     let pCount = 1;
@@ -82,13 +87,13 @@ function generate2_6_Pentadekany() {
     return { "Dyanies": dyanies, "Trianies": trianies, "Pentanies": pentanies, "Hexanies": hexanies, "Dekanies": dekanies };
 }
 function generate4_6_Pentadekany() {
-    const pentanies = [];
-    const hexanies = [];
-    const dekanies = [];
-    const trianies = [];
-    const dyanies = [];
-    const formatSubsetNotes46 = (combos) => {
-        return combos.sort((a, b) => ratio_to_real_4_6[formatNote(a)] - ratio_to_real_4_6[formatNote(b)])
+    const pentanies: RawPresetItem[] = [];
+    const hexanies: RawPresetItem[] = [];
+    const dekanies: RawPresetItem[] = [];
+    const trianies: RawPresetItem[] = [];
+    const dyanies: RawPresetItem[] = [];
+    const formatSubsetNotes46 = (combos: number[][]): string => {
+        return [...combos].sort((a, b) => ratio_to_real_4_6[formatNote(a)] - ratio_to_real_4_6[formatNote(b)])
             .map(formatNote).join(', ');
     };
     let hCount = 1;

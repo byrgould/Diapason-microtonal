@@ -1,7 +1,12 @@
-const FACTORS = [1, 3, 5, 7, 9, 11];
-function getCombinations(arr, k) {
-    const result = [];
-    function backtrack(start, current) {
+interface RawPresetItem {
+    group: string;
+    name: string;
+    degrees: number[];
+}
+const FACTORS: number[] = [1, 3, 5, 7, 9, 11];
+function getCombinations(arr: number[], k: number): number[][] {
+    const result: number[][] = [];
+    function backtrack(start: number, current: number[]): void {
         if (current.length === k) {
             result.push([...current]);
             return;
@@ -15,31 +20,31 @@ function getCombinations(arr, k) {
     backtrack(0, []);
     return result;
 }
-const real_degrees_1_6 = {
+const real_degrees_1_6: Record<string, number> = {
     "1": 0, "3": 25, "5": 14, "7": 34, "9": 7, "11": 21
 };
-const real_degrees_5_6 = {
+const real_degrees_5_6: Record<string, number> = {
     "3·5·7·9·11": 15, "1·5·7·9·11": 32, "1·3·7·9·11": 1,
     "1·3·5·9·11": 23, "1·3·5·7·11": 8, "1·3·5·7·9": 36
 };
 // All 6 notes of the 5)6 Hexany
-const NOTES_5_6_ARRAYS = [
+const NOTES_5_6_ARRAYS: number[][] = [
     [3, 5, 7, 9, 11], [1, 5, 7, 9, 11], [1, 3, 7, 9, 11],
     [1, 3, 5, 9, 11], [1, 3, 5, 7, 11], [1, 3, 5, 7, 9]
 ];
-function formatNotes16(combo) {
-    return combo.sort((a, b) => a - b).join('·');
+function formatNotes16(combo: number[]): string {
+    return [...combo].sort((a, b) => a - b).join('·');
 }
-function formatNotes56(combo) {
-    return combo.sort((a, b) => a - b).join('·');
+function formatNotes56(combo: number[]): string {
+    return [...combo].sort((a, b) => a - b).join('·');
 }
 function generate1_6_Hexany() {
-    const pentanies = [];
-    const tetranies = [];
-    const trianies = [];
-    const dyanies = [];
-    const formatSubsetNotes16 = (combos) => {
-        return combos.sort((a, b) => real_degrees_1_6[formatNotes16(a)] - real_degrees_1_6[formatNotes16(b)])
+    const pentanies: RawPresetItem[] = [];
+    const tetranies: RawPresetItem[] = [];
+    const trianies: RawPresetItem[] = [];
+    const dyanies: RawPresetItem[] = [];
+    const formatSubsetNotes16 = (combos: number[][]): string => {
+        return [...combos].sort((a, b) => real_degrees_1_6[formatNotes16(a)] - real_degrees_1_6[formatNotes16(b)])
             .map(formatNotes16).join(', ');
     };
     // 1)5 Pentanies
@@ -47,7 +52,7 @@ function generate1_6_Hexany() {
     FACTORS.forEach(commonFactor => {
         const remaining = FACTORS.filter(f => f !== commonFactor);
         const notes = remaining.map(r => [r]);
-        const degrees = notes.map(c => real_degrees_1_6[formatNotes16(c)]).filter(d => d !== undefined);
+        const degrees = notes.map(c => real_degrees_1_6[formatNotes16(c)]).filter((d): d is number => d !== undefined);
         pentanies.push({
             group: "1)5 Pentanies",
             name: "Pentany " + (pCount++) + ": (" + formatSubsetNotes16(notes) + ")",
@@ -60,7 +65,7 @@ function generate1_6_Hexany() {
     f2s.forEach(f2 => {
         const remaining = FACTORS.filter(f => !f2.includes(f));
         const notes = remaining.map(r => [r]);
-        const degrees = notes.map(c => real_degrees_1_6[formatNotes16(c)]).filter(d => d !== undefined);
+        const degrees = notes.map(c => real_degrees_1_6[formatNotes16(c)]).filter((d): d is number => d !== undefined);
         tetranies.push({
             group: "1)4 Tetranies",
             name: "Tetrany " + (tCount++) + ": (" + formatSubsetNotes16(notes) + ")",
@@ -73,7 +78,7 @@ function generate1_6_Hexany() {
     f3s.forEach(f3 => {
         const remaining = FACTORS.filter(f => !f3.includes(f));
         const notes = remaining.map(r => [r]);
-        const degrees = notes.map(c => real_degrees_1_6[formatNotes16(c)]).filter(d => d !== undefined);
+        const degrees = notes.map(c => real_degrees_1_6[formatNotes16(c)]).filter((d): d is number => d !== undefined);
         trianies.push({
             group: "1)3 Trianies",
             name: "Triany " + (t3Count++) + ": (" + formatSubsetNotes16(notes) + ")",
@@ -86,7 +91,7 @@ function generate1_6_Hexany() {
     f4s.forEach(f4 => {
         const remaining = FACTORS.filter(f => !f4.includes(f));
         const notes = remaining.map(r => [r]);
-        const degrees = notes.map(c => real_degrees_1_6[formatNotes16(c)]).filter(d => d !== undefined);
+        const degrees = notes.map(c => real_degrees_1_6[formatNotes16(c)]).filter((d): d is number => d !== undefined);
         dyanies.push({
             group: "1)2 Dyanies",
             name: "Dyany " + (dCount++) + ": (" + formatSubsetNotes16(notes) + ")",
@@ -96,12 +101,12 @@ function generate1_6_Hexany() {
     return { "Pentanies": pentanies, "Tetranies": tetranies, "Trianies": trianies, "Dyanies": dyanies };
 }
 function generate5_6_Hexany() {
-    const pentanies = [];
-    const tetranies = [];
-    const trianies = [];
-    const dyanies = [];
-    const formatSubsetNotes56 = (combos) => {
-        return combos.sort((a, b) => real_degrees_5_6[formatNotes56(a)] - real_degrees_5_6[formatNotes56(b)])
+    const pentanies: RawPresetItem[] = [];
+    const tetranies: RawPresetItem[] = [];
+    const trianies: RawPresetItem[] = [];
+    const dyanies: RawPresetItem[] = [];
+    const formatSubsetNotes56 = (combos: number[][]): string => {
+        return [...combos].sort((a, b) => real_degrees_5_6[formatNotes56(a)] - real_degrees_5_6[formatNotes56(b)])
             .map(formatNotes56).join(', ');
     };
     // 5)6 Hexany nodes (all combinations of 5 factors from the 6 factors)
@@ -111,7 +116,7 @@ function generate5_6_Hexany() {
     let pCount = 1;
     getCombinations([0, 1, 2, 3, 4, 5], 5).forEach(indices => {
         const notes = indices.map(i => notes56[i]);
-        const degrees = notes.map(c => real_degrees_5_6[formatNotes56(c)]).filter(d => d !== undefined);
+        const degrees = notes.map(c => real_degrees_5_6[formatNotes56(c)]).filter((d): d is number => d !== undefined);
         pentanies.push({
             group: "1)5 Pentanies",
             name: "Pentany " + (pCount++) + ": (" + formatSubsetNotes56(notes) + ")",
@@ -122,7 +127,7 @@ function generate5_6_Hexany() {
     let tCount = 1;
     getCombinations([0, 1, 2, 3, 4, 5], 4).forEach(indices => {
         const notes = indices.map(i => notes56[i]);
-        const degrees = notes.map(c => real_degrees_5_6[formatNotes56(c)]).filter(d => d !== undefined);
+        const degrees = notes.map(c => real_degrees_5_6[formatNotes56(c)]).filter((d): d is number => d !== undefined);
         tetranies.push({
             group: "1)4 Tetranies",
             name: "Tetrany " + (tCount++) + ": (" + formatSubsetNotes56(notes) + ")",
@@ -133,7 +138,7 @@ function generate5_6_Hexany() {
     let t3Count = 1;
     getCombinations([0, 1, 2, 3, 4, 5], 3).forEach(indices => {
         const notes = indices.map(i => notes56[i]);
-        const degrees = notes.map(c => real_degrees_5_6[formatNotes56(c)]).filter(d => d !== undefined);
+        const degrees = notes.map(c => real_degrees_5_6[formatNotes56(c)]).filter((d): d is number => d !== undefined);
         trianies.push({
             group: "1)3 Trianies",
             name: "Triany " + (t3Count++) + ": (" + formatSubsetNotes56(notes) + ")",
@@ -144,7 +149,7 @@ function generate5_6_Hexany() {
     let dCount = 1;
     getCombinations([0, 1, 2, 3, 4, 5], 2).forEach(indices => {
         const notes = indices.map(i => notes56[i]);
-        const degrees = notes.map(c => real_degrees_5_6[formatNotes56(c)]).filter(d => d !== undefined);
+        const degrees = notes.map(c => real_degrees_5_6[formatNotes56(c)]).filter((d): d is number => d !== undefined);
         dyanies.push({
             group: "1)2 Dyanies",
             name: "Dyany " + (dCount++) + ": (" + formatSubsetNotes56(notes) + ")",

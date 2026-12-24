@@ -1,12 +1,13 @@
 {
-  "name": "temp_vite",
+  "name": "diapason-microtonal",
   "private": true,
   "version": "0.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "lint": "eslint .",
+    "lint": "oxlint",
+    "test": "vitest run",
     "preview": "vite preview",
     "bridge": "node server/bridge.js"
   },
