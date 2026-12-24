@@ -1,58 +1,81 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import type { FretboardState, GuitarString } from '../core/models/FretboardState';
-import { DALESSANDRO_PRESETS, PARTCH_PRESETS, generateRelativeFrets } from '../core/math/CPSLibrary';
+import type { PresetSubset } from '../core/math/CPSLibrary';
+
+type CPSLibraryModule = typeof import('../core/math/CPSLibrary');
+let cachedCpsLib: CPSLibraryModule | null = null;
+const EMPTY_PRESETS: PresetSubset[] = [];
 
 interface FretConstructorPanelProps {
   fretboardState: FretboardState;
   onUpdateStringProps: (stringId: number, updates: Partial<GuitarString>) => void;
 }
 
-export const FretConstructorPanel: React.FC<FretConstructorPanelProps> = ({ fretboardState, onUpdateStringProps }) => {
+export const FretConstructorPanel: React.FC<FretConstructorPanelProps> = React.memo(({ fretboardState, onUpdateStringProps }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [selectedStringId, setSelectedStringId] = useState<number>(fretboardState.strings[0].id);
+  const [cpsLib, setCpsLib] = useState<CPSLibraryModule | null>(cachedCpsLib);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const activeString = fretboardState.strings.find(s => s.id === selectedStringId);
   const isDAlessandro = activeString?.tuningSystem.name.includes("D'Alessandro");
   const isPartch = activeString?.tuningSystem.name.includes("Partch");
+  const isMicrotonal = Boolean(isDAlessandro || isPartch);
+
+  useEffect(() => {
+    if (!isOpen || !isMicrotonal || cpsLib) return;
+    let cancelled = false;
+    setLoadError(null);
+    import('../core/math/CPSLibrary')
+      .then((mod) => {
+        cachedCpsLib = mod;
+        if (!cancelled) setCpsLib(mod);
+      })
+      .catch(() => {
+        if (!cancelled) setLoadError('No se pudo cargar la biblioteca de trastes.');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, isMicrotonal, cpsLib]);
 
   const scaleSize = isDAlessandro ? 42 : (isPartch ? 43 : 12);
-  const presets = isDAlessandro ? DALESSANDRO_PRESETS : (isPartch ? PARTCH_PRESETS : []);
-
-  const isSubsetActive = (presetId: string) => {
-    if (!activeString || !activeString.activePresetIds) return false;
-    return activeString.activePresetIds.includes(presetId);
-  };
+  const presets = useMemo(
+    () => (!cpsLib ? EMPTY_PRESETS : (isDAlessandro ? cpsLib.DALESSANDRO_PRESETS : (isPartch ? cpsLib.PARTCH_PRESETS : EMPTY_PRESETS))),
+    [cpsLib, isDAlessandro, isPartch]
+  );
+  const presetById = useMemo(() => new Map(presets.map(p => [p.id, p])), [presets]);
+  const groupedPresets = useMemo(() => Object.entries(
+    presets.reduce((acc, preset) => {
+      const g = preset.group || 'Otros';
+      (acc[g] ??= []).push(preset);
+      return acc;
+    }, {} as Record<string, PresetSubset[]>)
+  ), [presets]);
+  const activePresetIdSet = useMemo(() => new Set(activeString?.activePresetIds ?? []), [activeString?.activePresetIds]);
 
   const handleApplyPreset = (presetId: string) => {
-    if (!activeString) return;
-    
+    if (!activeString || !cpsLib) return;
+
     let newActivePresetIds = activeString.activePresetIds ? [...activeString.activePresetIds] : [];
-    
-    if (isSubsetActive(presetId)) {
-      // Toggle Off
-      newActivePresetIds = newActivePresetIds.filter(id => id !== presetId);
-    } else {
-      // Toggle On
-      newActivePresetIds.push(presetId);
-    }
-    
+    newActivePresetIds = activePresetIdSet.has(presetId)
+      ? newActivePresetIds.filter(id => id !== presetId)
+      : [...newActivePresetIds, presetId];
+
     if (newActivePresetIds.length === 0) {
       onUpdateStringProps(activeString.id, { totalFrets: 0, activeFrets: undefined, activePresetIds: [] });
     } else {
-      // Recalculate ALL frets based on all active presets
-      let allActiveFrets = new Set<number>();
+      const allActiveFrets = new Set<number>();
       for (const id of newActivePresetIds) {
-        const preset = presets.find(p => p.id === id);
+        const preset = presetById.get(id);
         if (preset) {
-          const frets = generateRelativeFrets(preset.degrees, activeString.startingDegree || 0, scaleSize, 100);
-          frets.forEach(f => allActiveFrets.add(f));
+          cpsLib.generateRelativeFrets(preset.degrees, activeString.startingDegree || 0, scaleSize, 100)
+            .forEach(f => allActiveFrets.add(f));
         }
       }
-      
-      const newActiveFrets = Array.from(allActiveFrets).sort((a, b) => a - b);
-      onUpdateStringProps(activeString.id, { 
-        totalFrets: 100, 
-        activeFrets: newActiveFrets,
+      onUpdateStringProps(activeString.id, {
+        totalFrets: 100,
+        activeFrets: Array.from(allActiveFrets).sort((a, b) => a - b),
         activePresetIds: newActivePresetIds
       });
     }
@@ -120,39 +143,37 @@ export const FretConstructorPanel: React.FC<FretConstructorPanelProps> = ({ fret
               <div>
                 <h4 style={{ marginBottom: '10px', color: '#cbd5e1' }}>Subconjuntos / Bibliotecas</h4>
                 <div style={{ maxHeight: '45vh', overflowY: 'auto', paddingRight: '5px' }}>
-                  {Object.entries(
-                    presets.reduce((acc, preset) => {
-                      const g = preset.group || 'Otros';
-                      if (!acc[g]) acc[g] = [];
-                      acc[g].push(preset);
-                      return acc;
-                    }, {} as Record<string, typeof presets>)
-                  ).map(([groupName, groupPresets]) => (
+                  {loadError && <p style={{ color: '#f87171' }}>{loadError}</p>}
+                  {!loadError && !cpsLib && <p style={{ color: '#94a3b8' }}>Cargando biblioteca...</p>}
+                  {groupedPresets.map(([groupName, groupPresets]) => (
                     <details key={groupName} style={{ marginBottom: '10px', background: '#1e293b', borderRadius: '4px', overflow: 'hidden' }}>
                       <summary style={{ padding: '8px 12px', cursor: 'pointer', background: '#334155', fontWeight: 'bold', userSelect: 'none' }}>
                         {groupName} ({groupPresets.length})
                       </summary>
                       <div style={{ padding: '10px', display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '10px' }}>
-                        {groupPresets.map(preset => (
-                          <button 
-                            key={preset.id}
-                            onClick={() => handleApplyPreset(preset.id)}
-                            style={{ 
-                              background: isSubsetActive(preset.id) ? '#22c55e' : '#334155', 
-                              color: 'white', 
-                              border: isSubsetActive(preset.id) ? '1px solid #16a34a' : '1px solid #475569', 
-                              padding: '8px', 
-                              borderRadius: '4px', 
-                              cursor: 'pointer',
-                              textAlign: 'left',
-                              transition: 'all 0.2s',
-                              fontSize: '0.85rem'
-                            }}
-                            title={`Grados: ${preset.degrees.join(', ')}`}
-                          >
-                            {preset.name}
-                          </button>
-                        ))}
+                        {groupPresets.map(preset => {
+                          const isActive = activePresetIdSet.has(preset.id);
+                          return (
+                            <button 
+                              key={preset.id}
+                              onClick={() => handleApplyPreset(preset.id)}
+                              style={{ 
+                                background: isActive ? '#22c55e' : '#334155', 
+                                color: 'white', 
+                                border: isActive ? '1px solid #16a34a' : '1px solid #475569', 
+                                padding: '8px', 
+                                borderRadius: '4px', 
+                                cursor: 'pointer',
+                                textAlign: 'left',
+                                transition: 'background-color 0.2s, border-color 0.2s',
+                                fontSize: '0.85rem'
+                              }}
+                              title={`Grados: ${preset.degrees.join(', ')}`}
+                            >
+                              {preset.name}
+                            </button>
+                          );
+                        })}
                       </div>
                     </details>
                   ))}
@@ -167,4 +188,4 @@ export const FretConstructorPanel: React.FC<FretConstructorPanelProps> = ({ fret
       )}
     </div>
   );
-};
+});
