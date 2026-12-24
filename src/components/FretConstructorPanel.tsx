@@ -79,17 +79,18 @@ export const FretConstructorPanel: React.FC<FretConstructorPanelProps> = ({ fret
 
   return (
     <div className={`string-settings-panel ${isOpen ? 'open' : 'closed'}`} style={{ marginTop: '10px' }}>
-      <div className="panel-header" onClick={() => setIsOpen(!isOpen)} style={{ backgroundColor: '#2563eb' }}>
-        <h3>Constructor Interactivo de {fretboardState.modelId === 'viola-4-4' || fretboardState.modelId === 'violin-4-4' || fretboardState.modelId === 'cello-4-4' || fretboardState.modelId === 'contrabajo-3-4' ? 'digitaciones' : 'Trastes'}</h3>
-        <button>{isOpen ? '▲' : '▼'}</button>
-      </div>
+      <button type="button" className="panel-header" aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)} style={{ backgroundColor: '#2563eb' }}>
+        <span>Constructor Interactivo de {fretboardState.modelId === 'viola-4-4' || fretboardState.modelId === 'violin-4-4' || fretboardState.modelId === 'cello-4-4' || fretboardState.modelId === 'contrabajo-3-4' ? 'digitaciones' : 'Trastes'}</span>
+        <span aria-hidden="true">{isOpen ? '▲' : '▼'}</span>
+      </button>
       
       {isOpen && (
         <div className="panel-content" style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
           
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <label style={{ fontWeight: 'bold' }}>Seleccionar Cuerda:</label>
+            <label htmlFor="constructor-string-select" style={{ fontWeight: 'bold' }}>Seleccionar Cuerda:</label>
             <select 
+              id="constructor-string-select"
               value={selectedStringId} 
               onChange={(e) => setSelectedStringId(Number(e.target.value))}
               style={{ padding: '5px', borderRadius: '4px', background: '#1e293b', color: 'white', border: '1px solid #334155' }}
@@ -104,12 +105,14 @@ export const FretConstructorPanel: React.FC<FretConstructorPanelProps> = ({ fret
             <>
               <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
                 <button 
+                  type="button"
                   onClick={handleClearFrets}
                   style={{ background: '#ef4444', color: 'white', border: 'none', padding: '8px 12px', borderRadius: '4px', cursor: 'pointer' }}
                 >
                   Lienzo en Blanco (Limpiar)
                 </button>
                 <button 
+                  type="button"
                   onClick={handleFillAllFrets}
                   style={{ background: '#3b82f6', color: 'white', border: 'none', padding: '8px 12px', borderRadius: '4px', cursor: 'pointer' }}
                 >
@@ -135,6 +138,7 @@ export const FretConstructorPanel: React.FC<FretConstructorPanelProps> = ({ fret
                       <div style={{ padding: '10px', display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '10px' }}>
                         {groupPresets.map(preset => (
                           <button 
+                            type="button"
                             key={preset.id}
                             onClick={() => handleApplyPreset(preset.id)}
                             style={{ 

@@ -2,15 +2,12 @@ import React, { useState } from 'react';
 import { oscService } from '../core/osc/OscService';
 
 interface FretletProps {
-  id: number;
   degree: number; // e.g. 0 to 42 for D'Alessandro
   absoluteDegree?: number;
   positionMm: number; // distance from nut in mm
   visibleLengthMm: number; // visual bound
   isFlipped: boolean;
   frequency: number;
-  isActive: boolean;
-  onHover: (freq: number) => void;
   onClick: () => void;
   clickMode: 'play' | 'ghost' | 'chord';
   isGhost?: boolean;
@@ -26,8 +23,6 @@ export const Fretlet: React.FC<FretletProps> = ({
   visibleLengthMm, 
   isFlipped,
   frequency, 
-  isActive, 
-  onHover, 
   onClick,
   clickMode,
   isGhost,
@@ -82,9 +77,8 @@ export const Fretlet: React.FC<FretletProps> = ({
 
   return (
     <div 
-      className={`fretlet ${isActive ? 'active' : ''} ${localOscActive ? 'active-osc' : ''} ${isGhost ? 'ghost' : ''} ${isChordActive ? 'chord-active' : ''}`}
+      className={`fretlet ${localOscActive ? 'active-osc' : ''} ${isGhost ? 'ghost' : ''} ${isChordActive ? 'chord-active' : ''}`}
       style={{ left: isFlipped ? `${positionPercent}%` : `${100 - positionPercent}%` }}
-      onMouseEnter={() => onHover(frequency)}
       onPointerDown={handleClick}
       onContextMenu={onContextMenu}
       title={`${realDegree !== undefined ? `Grado: ${realDegree} | ` : ''}${frequency.toFixed(2)} Hz | ${positionMm.toFixed(2)} mm`}

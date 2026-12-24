@@ -11,7 +11,6 @@ interface ControlPanelProps {
   showTTDemo: boolean;
   onSelectInstrument: (modelId: string) => void;
   onSelectTuning: (tuningName: 'ET12' | 'DAlessandro' | 'HarryPartch') => void;
-  onNewFretboard: () => void;
   onToggleFlip: () => void;
   onToggleTTDemo: () => void;
 }
@@ -26,7 +25,6 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
   onSelectClickMode,
   onSelectInstrument,
   onSelectTuning, 
-  onNewFretboard,
   onToggleFlip,
   onToggleTTDemo,
   children
@@ -39,8 +37,9 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
     <div className="control-panel">
       <div className="instrument-selector" style={{ display: 'flex', gap: '1rem', alignItems: 'flex-end' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-          <label style={{ color: '#94a3b8', fontSize: '0.9rem' }}>Instrumento:</label>
+          <label htmlFor="instrument-select" style={{ color: '#94a3b8', fontSize: '0.9rem' }}>Instrumento:</label>
           <select 
+            id="instrument-select"
             value={currentModelId} 
             onChange={(e) => onSelectInstrument(e.target.value)}
             style={{ padding: '0.5rem', background: '#334155', color: 'white', border: 'none', borderRadius: '4px' }}
@@ -54,8 +53,9 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-          <label style={{ color: '#94a3b8', fontSize: '0.9rem' }}>Afinación:</label>
+          <label htmlFor="tuning-select" style={{ color: '#94a3b8', fontSize: '0.9rem' }}>Afinación:</label>
           <select 
+            id="tuning-select"
             value={selectValue} 
             onChange={(e) => onSelectTuning(e.target.value as any)}
             style={{ padding: '0.5rem', background: '#334155', color: 'white', border: 'none', borderRadius: '4px' }}
@@ -67,8 +67,9 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-          <label style={{ color: '#94a3b8', fontSize: '0.9rem' }}>Guías visuales:</label>
+          <label htmlFor="visual-guide-select" style={{ color: '#94a3b8', fontSize: '0.9rem' }}>Guías visuales:</label>
           <select 
+            id="visual-guide-select"
             value={visualGuide} 
             onChange={(e) => onSelectVisualGuide(e.target.value as 'JI' | 'Harmonics')}
             style={{ padding: '0.5rem', background: '#334155', color: 'white', border: 'none', borderRadius: '4px' }}
@@ -79,8 +80,9 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-          <label style={{ color: '#94a3b8', fontSize: '0.9rem' }}>Modo clic:</label>
+          <label htmlFor="click-mode-select" style={{ color: '#94a3b8', fontSize: '0.9rem' }}>Modo clic:</label>
           <select 
+            id="click-mode-select"
             value={clickMode} 
             onChange={(e) => onSelectClickMode(e.target.value as 'play' | 'ghost' | 'chord')}
             style={{ 
@@ -101,17 +103,15 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
         <div className="action-buttons" style={{ display: 'flex', gap: '0.5rem', marginLeft: '1rem' }}>
           {currentModelId !== 'viola-4-4' && currentModelId !== 'violin-4-4' && currentModelId !== 'cello-4-4' && currentModelId !== 'contrabajo-3-4' && (
             <button 
+              type="button"
               onClick={onToggleTTDemo} 
               style={{ backgroundColor: showTTDemo ? '#ef4444' : '#334155', padding: '0.5rem 1rem', borderRadius: '4px', border: 'none', color: 'white', cursor: 'pointer' }}
             >
               {showTTDemo ? 'Ocultar Trastes TT' : 'Ver Trastes TT'}
             </button>
           )}
-          <button onClick={onToggleFlip} style={{ padding: '0.5rem 1rem', borderRadius: '4px', border: 'none', backgroundColor: '#1e293b', color: 'white', cursor: 'pointer' }}>
+          <button type="button" onClick={onToggleFlip} style={{ padding: '0.5rem 1rem', borderRadius: '4px', border: 'none', backgroundColor: '#1e293b', color: 'white', cursor: 'pointer' }}>
             Voltear 180°
-          </button>
-          <button className="primary" onClick={onNewFretboard} style={{ display: 'none' }}>
-            + Crear nuevo diapasón
           </button>
         </div>
       </div>

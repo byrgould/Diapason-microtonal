@@ -1,6 +1,6 @@
 import React from 'react';
 import type { FretboardState, ChordNote } from '../core/models/FretboardState';
-import { String as GuitarStringComponent } from './String';
+import { GuitarString as GuitarStringComponent } from './String';
 
 interface GuitarNeckProps {
   fretboardState: FretboardState;
@@ -17,11 +17,6 @@ interface GuitarNeckProps {
 export const GuitarNeck: React.FC<GuitarNeckProps> = ({ 
   fretboardState, isFlipped, visualGuide, showTTDemo, onUpdateStringProps, clickMode, chordNotes, isShiftPressed, onToggleChordNote
 }) => {
-  const handleFretClick = (freq: number) => {
-    console.log(`OSC Message Emitted: /mnote ${freq.toFixed(2)}Hz`);
-    // Future OSC implementation goes here
-  };
-
   // The strings are from 8 (lowest) to 1 (highest).
   // The user requested heavy strings on top, light strings on bottom.
   // If isFlipped = true: High strings (1) on top, Low strings (8) on bottom -> sort ascending by id
@@ -45,7 +40,6 @@ export const GuitarNeck: React.FC<GuitarNeckProps> = ({
             isFlipped={isFlipped}
             visualGuide={visualGuide}
             showTTDemo={showTTDemo}
-            onFretClick={handleFretClick}
             clickMode={clickMode}
             onUpdateStringProps={(updates) => onUpdateStringProps(stringData.id, updates)}
             chordNotes={chordNotes}

@@ -1,17 +1,16 @@
 import React, { useMemo, useState } from 'react';
-import type { GuitarString, ChordNote } from '../core/models/FretboardState';
+import type { GuitarString as GuitarStringModel, ChordNote } from '../core/models/FretboardState';
 import { calculateFretPosition } from '../core/math/physics';
 import { Fretlet } from './Fretlet';
 import { oscService } from '../core/osc/OscService';
 
 interface StringProps {
-  stringData: GuitarString;
+  stringData: GuitarStringModel;
   visibleLengthMm: number;
   modelId: string;
   isFlipped: boolean;
   visualGuide: 'JI' | 'Harmonics';
   showTTDemo: boolean;
-  onFretClick: (freq: number) => void;
   onUpdateStringProps: (updates: any) => void;
   clickMode: 'play' | 'ghost' | 'chord';
   chordNotes: ChordNote[];
@@ -19,8 +18,8 @@ interface StringProps {
   onToggleChordNote: (note: ChordNote) => void;
 }
 
-export const String: React.FC<StringProps> = ({ 
-  stringData, visibleLengthMm, modelId, isFlipped, visualGuide, showTTDemo, onFretClick, onUpdateStringProps, clickMode, chordNotes, isShiftPressed, onToggleChordNote
+export const GuitarString: React.FC<StringProps> = ({ 
+  stringData, visibleLengthMm, modelId, isFlipped, visualGuide, showTTDemo, onUpdateStringProps, clickMode, chordNotes, isShiftPressed, onToggleChordNote
 }) => {
   const [nutActive, setNutActive] = useState(false);
 
@@ -158,7 +157,6 @@ export const String: React.FC<StringProps> = ({
         return (
           <Fretlet
             key={fret.degree}
-            id={fret.degree}
             degree={fret.degree}
             absoluteDegree={absoluteDegree}
             realDegree={realDegree}
@@ -166,12 +164,9 @@ export const String: React.FC<StringProps> = ({
           visibleLengthMm={visibleLengthMm}
           isFlipped={isFlipped}
           frequency={fret.frequency}
-          isActive={false}
           isGhost={(stringData.ghostFrets || []).includes(fret.degree)}
-          onHover={() => {}}
           onClick={() => {
             if (clickMode === 'ghost') handleToggleGhost(fret.degree);
-            else onFretClick(fret.frequency);
           }}
           clickMode={clickMode}
           isChordActive={chordNotes.some(n => n.stringId === stringData.id && n.relativeFret === fret.degree)}
@@ -229,7 +224,6 @@ export const String: React.FC<StringProps> = ({
           } else if (clickMode === 'play') {
             setNutActive(true);
             oscService.triggerNote(absDegree, true);
-            onFretClick(stringData.baseFreq);
             setTimeout(() => {
               setNutActive(false);
               oscService.triggerNote(absDegree, false);

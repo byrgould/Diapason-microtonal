@@ -274,23 +274,13 @@ function App() {
     }
   };
 
-  const handleNewFretboard = () => {
-    alert("Función para construir un nuevo diapasón en construcción...");
-  };
-
   // Display name is derived from the first string's tuning system
   const currentTuningName = fretboardState.strings[0].tuningSystem.name;
-  const currentModelName = GUITAR_MODELS[fretboardState.modelId].name;
 
   return (
     <div className="app-container">
       <header className="app-header">
         <h1>Diapasón Microtonal</h1>
-        <p style={{ display: 'none' }}>
-          {fretboardState.modelId === 'pyramid-8-classical' 
-            ? 'Agradecimiento a Tolgahan Çoğulu | ' + currentTuningName 
-            : currentModelName + ' — ' + currentTuningName}
-        </p>
         
         {chordNotes.length > 0 && (
           <div className="chord-action-bar">
@@ -311,7 +301,6 @@ function App() {
         showTTDemo={useTrueTemperament && fretboardState.modelId !== 'viola-4-4' && fretboardState.modelId !== 'violin-4-4' && fretboardState.modelId !== 'cello-4-4' && fretboardState.modelId !== 'contrabajo-3-4'}
         onSelectInstrument={handleSelectInstrument}
         onSelectTuning={handleSelectTuning as any}
-        onNewFretboard={handleNewFretboard}
         onToggleFlip={() => setIsFlipped(!isFlipped)}
         onToggleTTDemo={() => setUseTrueTemperament(!useTrueTemperament)}
       >

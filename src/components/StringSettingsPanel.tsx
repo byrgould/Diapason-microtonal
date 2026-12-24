@@ -12,10 +12,10 @@ export const StringSettingsPanel: React.FC<StringSettingsPanelProps> = ({ fretbo
 
   return (
     <div className={`string-settings-panel ${isOpen ? 'open' : 'closed'}`}>
-      <div className="panel-header" onClick={() => setIsOpen(!isOpen)}>
-        <h3>Configuración de Cuerdas</h3>
-        <button>{isOpen ? '▲' : '▼'}</button>
-      </div>
+      <button type="button" className="panel-header" aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)}>
+        <span>Configuración de Cuerdas</span>
+        <span aria-hidden="true">{isOpen ? '▲' : '▼'}</span>
+      </button>
       
       {isOpen && (
         <div className="panel-content">
@@ -40,6 +40,7 @@ export const StringSettingsPanel: React.FC<StringSettingsPanelProps> = ({ fretbo
                     <td>
                       <input 
                         type="checkbox" 
+                        aria-label={`Activar cuerda ${s.id}`}
                         checked={s.enabled} 
                         onChange={(e) => onUpdateStringProps(s.id, { enabled: e.target.checked })}
                       />
