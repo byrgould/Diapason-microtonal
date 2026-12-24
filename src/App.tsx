@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { GuitarNeck } from './components/GuitarNeck';
 import { ControlPanel } from './components/ControlPanel';
 import { StringSettingsPanel } from './components/StringSettingsPanel';
@@ -106,31 +106,37 @@ function App() {
   const [visualGuide, setVisualGuide] = useState<'JI' | 'Harmonics'>('JI');
   const [clickMode, setClickMode] = useState<'play' | 'ghost' | 'chord'>('play');
   const [chordNotes, setChordNotes] = useState<ChordNote[]>([]);
-  const [isShiftPressed, setIsShiftPressed] = useState(false);
+  const chordTimerRef = useRef<{ timer: ReturnType<typeof setTimeout>; degrees: number[] } | null>(null);
 
   const playChord = useCallback(() => {
     if (chordNotes.length === 0) return;
-    
-    // Deduplicate absolute degrees to prevent sending multiple Note On/Off commands
-    // for the same pitch, which can cause hanging notes in synthesizers.
-    const uniqueDegrees = Array.from(new Set(chordNotes.map(n => n.absoluteDegree)));
-    
-    // Note On
-    uniqueDegrees.forEach(degree => {
-      oscService.triggerNote(degree, true);
-    });
+    if (chordTimerRef.current) {
+      clearTimeout(chordTimerRef.current.timer);
+      chordTimerRef.current.degrees.forEach(d => oscService.triggerNote(d, false));
+    }
 
-    // Note Off
-    setTimeout(() => {
-      uniqueDegrees.forEach(degree => {
-        oscService.triggerNote(degree, false);
-      });
+    // Deduplicate absolute degrees to prevent hanging notes in synthesizers.
+    const uniqueDegrees = Array.from(new Set(chordNotes.map(n => n.absoluteDegree)));
+    uniqueDegrees.forEach(degree => oscService.triggerNote(degree, true));
+    const timer = setTimeout(() => {
+      uniqueDegrees.forEach(degree => oscService.triggerNote(degree, false));
+      chordTimerRef.current = null;
     }, 150);
+    chordTimerRef.current = { timer, degrees: uniqueDegrees };
   }, [chordNotes]);
 
   useEffect(() => {
+    return () => {
+      if (chordTimerRef.current) {
+        clearTimeout(chordTimerRef.current.timer);
+        chordTimerRef.current.degrees.forEach(d => oscService.triggerNote(d, false));
+        chordTimerRef.current = null;
+      }
+    };
+  }, []);
+
+  useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Shift') setIsShiftPressed(true);
       if (e.code === 'Space') {
         e.preventDefault(); // Prevent scrolling
         playChord();
@@ -139,16 +145,9 @@ function App() {
         setChordNotes([]);
       }
     };
-    const handleKeyUp = (e: KeyboardEvent) => {
-      if (e.key === 'Shift') setIsShiftPressed(false);
-    };
-    
+
     window.addEventListener('keydown', handleKeyDown);
-    window.addEventListener('keyup', handleKeyUp);
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      window.removeEventListener('keyup', handleKeyUp);
-    };
+    return () => window.removeEventListener('keydown', handleKeyDown);
   }, [playChord]);
 
   const handleSelectTuning = (tuningName: 'ET12' | 'DAlessandro' | 'HarryPartch') => {
@@ -261,7 +260,7 @@ function App() {
   };
 
 
-  const handleUpdateStringProps = (stringId: number, updates: Partial<GuitarString>) => {
+  const handleUpdateStringProps = useCallback((stringId: number, updates: Partial<GuitarString>) => {
     setFretboardState(prev => ({
       ...prev,
       strings: prev.strings.map(s => 
@@ -272,7 +271,17 @@ function App() {
     if (updates.activeFrets !== undefined || updates.ghostFrets !== undefined) {
       setChordNotes([]);
     }
-  };
+  }, []);
+
+  const handleToggleChordNote = useCallback((note: ChordNote) => {
+    setChordNotes(prev => {
+      const exists = prev.some(n => n.stringId === note.stringId && n.relativeFret === note.relativeFret);
+      if (exists) {
+        return prev.filter(n => !(n.stringId === note.stringId && n.relativeFret === note.relativeFret));
+      }
+      return [...prev.filter(n => n.stringId !== note.stringId), note];
+    });
+  }, []);
 
   const handleNewFretboard = () => {
     alert("Función para construir un nuevo diapasón en construcción...");
@@ -338,19 +347,7 @@ function App() {
           onUpdateStringProps={handleUpdateStringProps}
           clickMode={clickMode}
           chordNotes={chordNotes}
-          isShiftPressed={isShiftPressed}
-          onToggleChordNote={(note) => {
-            setChordNotes(prev => {
-              // If the exact fret is already selected, unselect it
-              const exists = prev.find(n => n.stringId === note.stringId && n.relativeFret === note.relativeFret);
-              if (exists) {
-                return prev.filter(n => !(n.stringId === note.stringId && n.relativeFret === note.relativeFret));
-              }
-              // Otherwise, remove any other fret on the same string and add the new one
-              const withoutSameString = prev.filter(n => n.stringId !== note.stringId);
-              return [...withoutSameString, note];
-            });
-          }}
+          onToggleChordNote={handleToggleChordNote}
         />
       </main>
     </div>

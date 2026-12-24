@@ -1,8 +1,10 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { GuitarString, ChordNote } from '../core/models/FretboardState';
 import { calculateFretPosition } from '../core/math/physics';
 import { Fretlet } from './Fretlet';
 import { oscService } from '../core/osc/OscService';
+
+const noopHover = () => {};
 
 interface StringProps {
   stringData: GuitarString;
@@ -12,25 +14,42 @@ interface StringProps {
   visualGuide: 'JI' | 'Harmonics';
   showTTDemo: boolean;
   onFretClick: (freq: number) => void;
-  onUpdateStringProps: (updates: any) => void;
+  onUpdateStringProps: (stringId: number, updates: Partial<GuitarString>) => void;
   clickMode: 'play' | 'ghost' | 'chord';
-  chordNotes: ChordNote[];
-  isShiftPressed: boolean;
+  activeChordFret?: number;
   onToggleChordNote: (note: ChordNote) => void;
 }
 
-export const String: React.FC<StringProps> = ({ 
-  stringData, visibleLengthMm, modelId, isFlipped, visualGuide, showTTDemo, onFretClick, onUpdateStringProps, clickMode, chordNotes, isShiftPressed, onToggleChordNote
+export const String: React.FC<StringProps> = React.memo(({ 
+  stringData, visibleLengthMm, modelId, isFlipped, visualGuide, showTTDemo, onFretClick, onUpdateStringProps, clickMode, activeChordFret, onToggleChordNote
 }) => {
   const [nutActive, setNutActive] = useState(false);
+  const nutTimerRef = useRef<{ timer: ReturnType<typeof setTimeout>; degree: number } | null>(null);
 
-  const handleToggleGhost = (degree: number) => {
+  useEffect(() => () => {
+    if (nutTimerRef.current) {
+      clearTimeout(nutTimerRef.current.timer);
+      oscService.triggerNote(nutTimerRef.current.degree, false);
+      nutTimerRef.current = null;
+    }
+  }, []);
+
+  const handleToggleGhost = useCallback((degree: number) => {
     const currentGhosts = stringData.ghostFrets || [];
     const newGhosts = currentGhosts.includes(degree) 
       ? currentGhosts.filter(g => g !== degree) 
       : [...currentGhosts, degree];
-    onUpdateStringProps({ ghostFrets: newGhosts });
-  };
+    onUpdateStringProps(stringData.id, { ghostFrets: newGhosts });
+  }, [stringData.ghostFrets, stringData.id, onUpdateStringProps]);
+
+  const handleFretSelect = useCallback((degree: number, frequency: number) => {
+    if (clickMode === 'ghost') handleToggleGhost(degree);
+    else onFretClick(frequency);
+  }, [clickMode, handleToggleGhost, onFretClick]);
+
+  const handleToggleFretChord = useCallback((degree: number, absoluteDegree: number) => {
+    onToggleChordNote({ stringId: stringData.id, relativeFret: degree, absoluteDegree });
+  }, [stringData.id, onToggleChordNote]);
   // Calculate normal frets
   const frets = useMemo(() => {
     // If showTTDemo is true, we apply TT to ALL frets of the active configuration
@@ -132,6 +151,37 @@ export const String: React.FC<StringProps> = ({
     boxShadow: isNylon ? '0 1px 3px rgba(255,255,255,0.4)' : undefined
   };
 
+  const activeFretSet = useMemo(
+    () => (stringData.activeFrets ? new Set(stringData.activeFrets) : null),
+    [stringData.activeFrets]
+  );
+  const ghostFretSet = useMemo(
+    () => new Set(stringData.ghostFrets ?? []),
+    [stringData.ghostFrets]
+  );
+  const visibleFrets = useMemo(
+    () => frets.filter(f => f.degree > 0 && (!activeFretSet || activeFretSet.has(f.degree))),
+    [frets, activeFretSet]
+  );
+  const tuningOptions = useMemo(() => {
+    const ts = stringData.tuningSystem;
+    if (!ts.calculateFrequency || !ts.getNoteName || stringData.startingDegree === undefined) {
+      return <option value={stringData.startingDegree}>{stringData.baseFreq.toFixed(2)} Hz</option>;
+    }
+    const N = ts.notesPerOctave;
+    const top = Math.floor((N - 1) / 2);
+    const bottom = -Math.ceil((N - 1) / 2);
+    const defaultDegree = stringData.defaultDegree ?? 0;
+    const options = [];
+    for (let i = top; i >= bottom; i--) {
+      const targetDegree = defaultDegree + i;
+      const freq = ts.calculateFrequency(stringData.baseFreq, stringData.startingDegree, targetDegree);
+      const name = ts.getNoteName(targetDegree, freq);
+      options.push(<option key={targetDegree} value={targetDegree}>{`${freq.toFixed(2)} Hz (${name})`}</option>);
+    }
+    return options;
+  }, [stringData.tuningSystem, stringData.baseFreq, stringData.startingDegree, stringData.defaultDegree]);
+
   let nutRealDegree: number | undefined = undefined;
   if (stringData.startingDegree !== undefined) {
     const n = stringData.tuningSystem.notesPerOctave;
@@ -147,7 +197,7 @@ export const String: React.FC<StringProps> = ({
       ></div>
       
       {/* The frets for this string (excluding 0, which is the nut) */}
-      {frets.filter(f => f.degree > 0 && (!stringData.activeFrets || stringData.activeFrets.includes(f.degree))).map(fret => {
+      {visibleFrets.map(fret => {
         const absoluteDegree = stringData.startingDegree !== undefined ? stringData.startingDegree + fret.degree : undefined;
         let realDegree: number | undefined = undefined;
         if (absoluteDegree !== undefined) {
@@ -163,30 +213,18 @@ export const String: React.FC<StringProps> = ({
             absoluteDegree={absoluteDegree}
             realDegree={realDegree}
             positionMm={fret.positionMm}
-          visibleLengthMm={visibleLengthMm}
-          isFlipped={isFlipped}
-          frequency={fret.frequency}
-          isActive={false}
-          isGhost={(stringData.ghostFrets || []).includes(fret.degree)}
-          onHover={() => {}}
-          onClick={() => {
-            if (clickMode === 'ghost') handleToggleGhost(fret.degree);
-            else onFretClick(fret.frequency);
-          }}
-          clickMode={clickMode}
-          isChordActive={chordNotes.some(n => n.stringId === stringData.id && n.relativeFret === fret.degree)}
-          isShiftPressed={isShiftPressed}
-          onToggleChordNote={() => {
-            const absDeg = stringData.startingDegree !== undefined ? stringData.startingDegree + fret.degree : undefined;
-            if (absDeg !== undefined) {
-              onToggleChordNote({ stringId: stringData.id, relativeFret: fret.degree, absoluteDegree: absDeg });
-            }
-          }}
-          onContextMenu={(e) => {
-            e.preventDefault();
-            handleToggleGhost(fret.degree);
-          }}
-        />
+            visibleLengthMm={visibleLengthMm}
+            isFlipped={isFlipped}
+            frequency={fret.frequency}
+            isActive={false}
+            isGhost={ghostFretSet.has(fret.degree)}
+            onHover={noopHover}
+            onFretSelect={handleFretSelect}
+            clickMode={clickMode}
+            isChordActive={activeChordFret === fret.degree}
+            onToggleChordNote={handleToggleFretChord}
+            onToggleGhost={handleToggleGhost}
+          />
         );
       })}
 
@@ -211,29 +249,31 @@ export const String: React.FC<StringProps> = ({
       
       {/* Nut Visual */}
       <div 
-        className={`nut-segment ${nutActive ? 'active-osc' : ''} ${chordNotes.some(n => n.stringId === stringData.id && n.relativeFret === 0) ? 'chord-active' : ''}`}
+        className={`nut-segment ${nutActive ? 'active-osc' : ''} ${activeChordFret === 0 ? 'chord-active' : ''}`}
         title={`${nutRealDegree !== undefined ? `Grado: ${nutRealDegree} | ` : ''}Cuerda al aire: ${stringData.id} | ${stringData.baseFreq.toFixed(2)} Hz${stringData.tuningSystem.getNoteName && stringData.startingDegree !== undefined ? ' (' + stringData.tuningSystem.getNoteName(stringData.startingDegree) + ')' : ''}`}
-        onPointerDown={() => {
+        onPointerDown={(e) => {
           const absDegree = stringData.startingDegree !== undefined ? stringData.startingDegree : 0;
-          
-          if (clickMode === 'chord' || isShiftPressed) {
+          const scheduleNutBlip = () => {
+            if (nutTimerRef.current) {
+              clearTimeout(nutTimerRef.current.timer);
+              oscService.triggerNote(nutTimerRef.current.degree, false);
+            }
+            setNutActive(true);
+            oscService.triggerNote(absDegree, true);
+            const timer = setTimeout(() => {
+              setNutActive(false);
+              oscService.triggerNote(absDegree, false);
+              nutTimerRef.current = null;
+            }, 150);
+            nutTimerRef.current = { timer, degree: absDegree };
+          };
+
+          if (clickMode === 'chord' || e.shiftKey) {
             onToggleChordNote({ stringId: stringData.id, relativeFret: 0, absoluteDegree: absDegree });
-            
-            // Short blip for feedback
-            setNutActive(true);
-            oscService.triggerNote(absDegree, true);
-            setTimeout(() => {
-              setNutActive(false);
-              oscService.triggerNote(absDegree, false);
-            }, 150);
+            scheduleNutBlip();
           } else if (clickMode === 'play') {
-            setNutActive(true);
-            oscService.triggerNote(absDegree, true);
+            scheduleNutBlip();
             onFretClick(stringData.baseFreq);
-            setTimeout(() => {
-              setNutActive(false);
-              oscService.triggerNote(absDegree, false);
-            }, 150);
           }
         }}
         style={{ 
@@ -254,7 +294,7 @@ export const String: React.FC<StringProps> = ({
             const ts = stringData.tuningSystem;
             if (ts.calculateFrequency && stringData.startingDegree !== undefined) {
               const newFreq = ts.calculateFrequency(stringData.baseFreq, stringData.startingDegree, newDegree);
-              onUpdateStringProps({ 
+              onUpdateStringProps(stringData.id, { 
                 baseFreq: newFreq, 
                 startingDegree: newDegree,
                 totalFrets: ts.name === '12-TET' ? stringData.totalFrets : 0,
@@ -267,31 +307,9 @@ export const String: React.FC<StringProps> = ({
           title={`Ajustar nota de la cuerda ${stringData.id}`}
           style={{ width: '125px', padding: '2px', fontSize: '0.85em', backgroundColor: '#334155', color: 'white', border: '1px solid #475569', borderRadius: '4px' }}
         >
-          {(() => {
-            const ts = stringData.tuningSystem;
-            if (!ts.calculateFrequency || !ts.getNoteName || stringData.startingDegree === undefined) {
-              return <option value={stringData.startingDegree}>{stringData.baseFreq.toFixed(2)} Hz</option>;
-            }
-            const N = ts.notesPerOctave;
-            const top = Math.floor((N - 1) / 2);
-            const bottom = -Math.ceil((N - 1) / 2);
-            const options = [];
-            const defaultDegree = stringData.defaultDegree ?? 0;
-            for (let i = top; i >= bottom; i--) {
-              const targetDegree = defaultDegree + i;
-              const freq = ts.calculateFrequency(stringData.baseFreq, stringData.startingDegree, targetDegree);
-              const name = ts.getNoteName(targetDegree, freq);
-              let label = `${freq.toFixed(2)} Hz (${name})`;
-              options.push(
-                <option key={targetDegree} value={targetDegree}>
-                  {label}
-                </option>
-              );
-            }
-            return options;
-          })()}
+          {tuningOptions}
         </select>
       </div>
     </div>
   );
-};
+});
