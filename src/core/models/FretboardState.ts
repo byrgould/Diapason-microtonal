@@ -68,49 +68,75 @@ export interface ChordNote {
   absoluteDegree: number;
 }
 
+export type TuningKey = 'ET12' | 'DAlessandro' | 'HarryPartch';
+
+export interface StringTuningConfig {
+  freq: number;
+  degree: number;
+}
+
+const ET12_DEGREES_BY_MODEL: Record<string, Record<number, number>> = {
+  'pyramid-8-classical': ET12_DEGREES_GUITAR,
+  'viola-4-4': ET12_DEGREES_VIOLA,
+  'violin-4-4': ET12_DEGREES_VIOLIN,
+  'cello-4-4': ET12_DEGREES_CELLO,
+  'contrabajo-3-4': ET12_DEGREES_BASS,
+};
+
+// D'Alessandro exact Wilson formulas (anchor: A4 = 440 Hz at degree 33)
+const DALESSANDRO_BY_MODEL: Record<string, Record<number, StringTuningConfig>> = {
+  'pyramid-8-classical': { 1: { freq: 330, degree: 16 }, 2: { freq: 247.5, degree: -2 }, 3: { freq: 198, degree: -15 }, 4: { freq: 148.5, degree: -33 }, 5: { freq: 110, degree: -51 }, 6: { freq: 82.5, degree: -68 }, 7: { freq: 74.25, degree: -75 }, 8: { freq: 66, degree: -82 } },
+  'viola-4-4': { 1: { freq: 440, degree: 33 }, 2: { freq: 297, degree: 9 }, 3: { freq: 198, degree: -15 }, 4: { freq: 132, degree: -40 } },
+  'violin-4-4': { 1: { freq: 660, degree: 58 }, 2: { freq: 440, degree: 33 }, 3: { freq: 297, degree: 9 }, 4: { freq: 198, degree: -15 } },
+  'cello-4-4': { 1: { freq: 220, degree: -9 }, 2: { freq: 148.5, degree: -33 }, 3: { freq: 99, degree: -57 }, 4: { freq: 66, degree: -82 } },
+  'contrabajo-3-4': { 1: { freq: 99, degree: -57 }, 2: { freq: 74.25, degree: -75 }, 3: { freq: 55, degree: -93 }, 4: { freq: 41.25, degree: -110 } },
+};
+
+// Harry Partch 11-limit JI exact formulas (anchor: G3 = 196 Hz at degree 0)
+const PARTCH_BY_MODEL: Record<string, Record<number, StringTuningConfig>> = {
+  'pyramid-8-classical': { 1: { freq: 326.6666666666667, degree: 31 }, 2: { freq: 245, degree: 14 }, 3: { freq: 196, degree: 0 }, 4: { freq: 147, degree: -18 }, 5: { freq: 110.25, degree: -35 }, 6: { freq: 81.66666666666667, degree: -55 }, 7: { freq: 73.5, degree: -61 }, 8: { freq: 65.33333333333333, degree: -68 } },
+  'viola-4-4': { 1: { freq: 441, degree: 51 }, 2: { freq: 294, degree: 25 }, 3: { freq: 196, degree: 0 }, 4: { freq: 130.66666666666666, degree: -25 } },
+  'violin-4-4': { 1: { freq: 661.5, degree: 75 }, 2: { freq: 441, degree: 51 }, 3: { freq: 294, degree: 25 }, 4: { freq: 196, degree: 0 } },
+  'cello-4-4': { 1: { freq: 220.5, degree: 8 }, 2: { freq: 147, degree: -18 }, 3: { freq: 98, degree: -43 }, 4: { freq: 65.33333333333333, degree: -68 } },
+  'contrabajo-3-4': { 1: { freq: 98, degree: -43 }, 2: { freq: 73.5, degree: -61 }, 3: { freq: 55.125, degree: -78 }, 4: { freq: 41.34375, degree: -97 } },
+};
+
+export function getStringTuningConfig(modelId: string, tuningKey: TuningKey, stringId: number): StringTuningConfig | undefined {
+  if (tuningKey === 'DAlessandro') return (DALESSANDRO_BY_MODEL[modelId] ?? DALESSANDRO_BY_MODEL['pyramid-8-classical'])[stringId];
+  if (tuningKey === 'HarryPartch') return (PARTCH_BY_MODEL[modelId] ?? PARTCH_BY_MODEL['pyramid-8-classical'])[stringId];
+  const model = GUITAR_MODELS[modelId];
+  const defaultString = model?.defaultStrings.find((s) => s.id === stringId);
+  if (!defaultString) return undefined;
+  const degreeMap = ET12_DEGREES_BY_MODEL[modelId] ?? ET12_DEGREES_GUITAR;
+  return { freq: defaultString.baseFreq, degree: degreeMap[stringId] ?? 0 };
+}
+
+function tuningSystemToKey(name: string): TuningKey {
+  if (name === "D'Alessandro") return 'DAlessandro';
+  if (name === "Harry Partch's 11-limit JI") return 'HarryPartch';
+  return 'ET12';
+}
+
 export function createFretboardState(modelId: string, tuningSystem: TuningSystem = ET12): FretboardState {
   const model = GUITAR_MODELS[modelId];
   if (!model) throw new Error(`Model not found: ${modelId}`);
 
-  let physicalBoundaryMm = 0;
-  
-  if (modelId === 'viola-4-4') {
-    physicalBoundaryMm = 311; // Exact fingerboard length for Viola 4/4
-  } else if (modelId === 'violin-4-4') {
-    physicalBoundaryMm = 270; // Exact fingerboard length for Violin 4/4
-  } else if (modelId === 'cello-4-4') {
-    physicalBoundaryMm = 580; // Exact fingerboard length for Cello 4/4
-  } else if (modelId === 'contrabajo-3-4') {
-    physicalBoundaryMm = 850; // Exact fingerboard length for Contrabajo 3/4
-  } else {
-    // Calculate physical visual boundary based on 12-TET max frets limit
-    const maxFretRatio = Math.pow(2, model.maxFrets / 12);
-    physicalBoundaryMm = model.scaleLength * (1 - 1 / maxFretRatio);
-  }
+  const physicalBoundaryMm = model.visibleFretboardLengthMm ?? (
+    model.scaleLength * (1 - 1 / Math.pow(2, model.maxFrets / 12))
+  );
+  const tuningKey = tuningSystemToKey(tuningSystem.name);
 
   return {
     modelId: model.id,
     scaleLength: model.scaleLength,
     visibleFretboardLength: physicalBoundaryMm,
     strings: model.defaultStrings.map(s => {
-      let startingDegree = 0;
-      if (tuningSystem.name === '12-TET') {
-        if (modelId === 'viola-4-4') {
-          startingDegree = ET12_DEGREES_VIOLA[s.id] || 0;
-        } else if (modelId === 'violin-4-4') {
-          startingDegree = ET12_DEGREES_VIOLIN[s.id] || 0;
-        } else if (modelId === 'cello-4-4') {
-          startingDegree = ET12_DEGREES_CELLO[s.id] || 0;
-        } else if (modelId === 'contrabajo-3-4') {
-          startingDegree = ET12_DEGREES_BASS[s.id] || 0;
-        } else {
-          startingDegree = ET12_DEGREES_GUITAR[s.id] || 0;
-        }
-      }
+      const cfg = getStringTuningConfig(modelId, tuningKey, s.id);
+      const startingDegree = cfg?.degree ?? 0;
       return {
         id: s.id,
         name: s.name,
-        baseFreq: s.baseFreq,
+        baseFreq: cfg?.freq ?? s.baseFreq,
         scaleLength: model.scaleLength,
         gauge: s.gauge,
         isWound: s.isWound,
@@ -122,7 +148,7 @@ export function createFretboardState(modelId: string, tuningSystem: TuningSystem
         tuningSystem: tuningSystem,
         startingDegree: startingDegree,
         defaultDegree: startingDegree,
-        totalFrets: model.maxFrets > 0 ? model.maxFrets + 1 : 25 // 25 virtual frets (0 to 24) to reach the 4/1 double octave
+        totalFrets: tuningKey === 'ET12' ? (model.maxFrets > 0 ? model.maxFrets + 1 : 25) : 0
       };
     })
   };

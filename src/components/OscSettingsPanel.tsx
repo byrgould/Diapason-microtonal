@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { oscService } from '../core/osc/OscService';
+import type { OscConfig } from '../core/osc/OscService';
 
 interface OscSettingsPanelProps {
   currentTuning: string;
@@ -35,17 +36,23 @@ export const OscSettingsPanel: React.FC<OscSettingsPanelProps> = ({ currentTunin
     return unsubscribe;
   }, []);
 
-  const handleChange = (key: keyof typeof config, value: any) => {
+  useEffect(() => {
+    if (isOpen) {
+      oscService.connect();
+    }
+  }, [isOpen]);
+
+  const handleChange = <K extends keyof OscConfig>(key: K, value: OscConfig[K]) => {
     oscService.setConfig({ [key]: value });
     setConfig(oscService.getConfig());
   };
 
   return (
     <div className={`string-settings-panel ${isOpen ? 'open' : 'closed'}`} style={{ backgroundColor: '#475569' }}>
-      <div className="panel-header" onClick={() => setIsOpen(!isOpen)}>
-        <h3>Configuración OSC</h3>
-        <button>{isOpen ? '▲' : '▼'}</button>
-      </div>
+      <button type="button" className="panel-header" aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)}>
+        <span>Configuración OSC</span>
+        <span aria-hidden="true">{isOpen ? '▲' : '▼'}</span>
+      </button>
       
       {isOpen && (
         <div className="panel-content" style={{ padding: '15px', color: '#f8fafc', fontSize: '0.85rem' }}>
@@ -70,8 +77,9 @@ export const OscSettingsPanel: React.FC<OscSettingsPanelProps> = ({ currentTunin
           </div>
 
           <div style={{ marginBottom: '10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <label>Enable OSC</label>
+            <label htmlFor="osc-enabled">Enable OSC</label>
             <input 
+              id="osc-enabled"
               type="checkbox" 
               checked={config.enabled} 
               onChange={(e) => handleChange('enabled', e.target.checked)} 
@@ -80,8 +88,9 @@ export const OscSettingsPanel: React.FC<OscSettingsPanelProps> = ({ currentTunin
           </div>
 
           <div style={{ marginBottom: '10px' }}>
-            <label style={{ display: 'block', marginBottom: '4px' }}>Target IP</label>
+            <label htmlFor="osc-target-ip" style={{ display: 'block', marginBottom: '4px' }}>Target IP</label>
             <input 
+              id="osc-target-ip"
               type="text" 
               value={config.ip} 
               onChange={(e) => handleChange('ip', e.target.value)} 
@@ -90,8 +99,9 @@ export const OscSettingsPanel: React.FC<OscSettingsPanelProps> = ({ currentTunin
           </div>
 
           <div style={{ marginBottom: '10px' }}>
-            <label style={{ display: 'block', marginBottom: '4px' }}>Target UDP Port</label>
+            <label htmlFor="osc-target-port" style={{ display: 'block', marginBottom: '4px' }}>Target UDP Port</label>
             <input 
+              id="osc-target-port"
               type="number" 
               value={config.port} 
               onChange={(e) => handleChange('port', parseInt(e.target.value) || 0)} 
@@ -100,8 +110,9 @@ export const OscSettingsPanel: React.FC<OscSettingsPanelProps> = ({ currentTunin
           </div>
 
           <div style={{ marginBottom: '10px' }}>
-            <label style={{ display: 'block', marginBottom: '4px' }}>Base Root Float</label>
+            <label htmlFor="osc-base-root" style={{ display: 'block', marginBottom: '4px' }}>Base Root Float</label>
             <input 
+              id="osc-base-root"
               type="number" 
               step="0.01"
               value={config.baseRootFloat} 
@@ -113,11 +124,13 @@ export const OscSettingsPanel: React.FC<OscSettingsPanelProps> = ({ currentTunin
 
           <div style={{ display: 'flex', gap: '10px', marginTop: '15px' }}>
             <button 
+              type="button"
               onClick={() => oscService.allNotesOff()}
               style={{ flex: 1, padding: '6px', background: '#b91c1c', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>
               All Notes Off
             </button>
             <button 
+              type="button"
               onClick={() => oscService.allSoundOff()}
               style={{ flex: 1, padding: '6px', background: '#991b1b', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>
               All Sound Off
@@ -138,8 +151,9 @@ export const OscSettingsPanel: React.FC<OscSettingsPanelProps> = ({ currentTunin
               overflow: 'hidden',
               whiteSpace: 'pre-wrap'
             }}
-            dangerouslySetInnerHTML={{ __html: status.log || 'Esperando mensajes...' }}
-          />
+          >
+            {status.log || 'Esperando mensajes...'}
+          </div>
         </div>      )}
     </div>
   );
