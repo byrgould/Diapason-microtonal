@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import type { FretboardState, GuitarString } from '../core/models/FretboardState';
 import { DALESSANDRO_PRESETS, PARTCH_PRESETS, generateRelativeFrets } from '../core/math/CPSLibrary';
+import { GUITAR_MODELS } from '../core/models/GuitarModels';
 
 interface FretConstructorPanelProps {
   fretboardState: FretboardState;
@@ -11,7 +12,7 @@ export const FretConstructorPanel: React.FC<FretConstructorPanelProps> = ({ fret
   const [isOpen, setIsOpen] = useState(false);
   const [selectedStringId, setSelectedStringId] = useState<number>(fretboardState.strings[0].id);
 
-  const activeString = fretboardState.strings.find(s => s.id === selectedStringId);
+  const activeString = fretboardState.strings.find(s => s.id === selectedStringId) ?? fretboardState.strings[0];
   const isDAlessandro = activeString?.tuningSystem.name.includes("D'Alessandro");
   const isPartch = activeString?.tuningSystem.name.includes("Partch");
 
@@ -80,7 +81,7 @@ export const FretConstructorPanel: React.FC<FretConstructorPanelProps> = ({ fret
   return (
     <div className={`string-settings-panel ${isOpen ? 'open' : 'closed'}`} style={{ marginTop: '10px' }}>
       <div className="panel-header" onClick={() => setIsOpen(!isOpen)} style={{ backgroundColor: '#2563eb' }}>
-        <h3>Constructor Interactivo de {fretboardState.modelId === 'viola-4-4' || fretboardState.modelId === 'violin-4-4' || fretboardState.modelId === 'cello-4-4' || fretboardState.modelId === 'contrabajo-3-4' ? 'digitaciones' : 'Trastes'}</h3>
+        <h3>Constructor Interactivo de {GUITAR_MODELS[fretboardState.modelId]?.isFretless ? 'digitaciones' : 'Trastes'}</h3>
         <button>{isOpen ? '▲' : '▼'}</button>
       </div>
       
@@ -90,12 +91,12 @@ export const FretConstructorPanel: React.FC<FretConstructorPanelProps> = ({ fret
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             <label style={{ fontWeight: 'bold' }}>Seleccionar Cuerda:</label>
             <select 
-              value={selectedStringId} 
+              value={activeString?.id ?? ''} 
               onChange={(e) => setSelectedStringId(Number(e.target.value))}
               style={{ padding: '5px', borderRadius: '4px', background: '#1e293b', color: 'white', border: '1px solid #334155' }}
             >
               {fretboardState.strings.map(s => (
-                <option key={s.id} value={s.id}>Cuerda {s.id} ({activeString?.tuningSystem.getNoteName?.(s.startingDegree || 0) || s.baseFreq.toFixed(1) + 'Hz'})</option>
+                <option key={s.id} value={s.id}>Cuerda {s.id} ({s.tuningSystem.getNoteName?.(s.startingDegree ?? 0, s.baseFreq) || `${s.baseFreq.toFixed(1)}Hz`})</option>
               ))}
             </select>
           </div>

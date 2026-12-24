@@ -15,7 +15,7 @@ export interface PresetSubset {
 const CPS_MACROS: PresetSubset[] = [
   { group: "Colecciones Completas CPS", id: 'da-monany-0-6', name: '0)6 Monany', degrees: [0] },
   { group: "Colecciones Completas CPS", id: 'da-hexany-1-6', name: '1)6 Hexany', degrees: [0, 7, 14, 21, 25, 34] },
-  { group: "Colecciones Completas CPS", id: 'da-pentadekany-2-6', name: '2)6 Pentadekany', degrees: [2, 6, 7, 12, 14, 17, 22, 25, 27, 31, 33, 34, 37, 41] },
+  { group: "Colecciones Completas CPS", id: 'da-pentadekany-2-6', name: '2)6 Pentadekany', degrees: [2, 6, 7, 12, 14, 17, 21, 22, 25, 27, 31, 33, 34, 37, 41] },
   { group: "Colecciones Completas CPS", id: 'da-eikosany-3-6', name: '3)6 Eikosany', degrees: [2, 3, 6, 9, 12, 13, 16, 17, 20, 22, 24, 26, 27, 30, 31, 33, 35, 37, 40, 41] },
   { group: "Colecciones Completas CPS", id: 'da-pentadekany-4-6', name: '4)6 Pentadekany', degrees: [1, 3, 8, 9, 13, 16, 20, 23, 24, 26, 30, 32, 35, 36, 40] },
   { group: "Colecciones Completas CPS", id: 'da-hexany-5-6', name: '5)6 Hexany', degrees: [1, 8, 15, 23, 32, 36] },

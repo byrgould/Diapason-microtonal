@@ -4,100 +4,12 @@ import { ControlPanel } from './components/ControlPanel';
 import { StringSettingsPanel } from './components/StringSettingsPanel';
 import { FretConstructorPanel } from './components/FretConstructorPanel';
 import { OscSettingsPanel } from './components/OscSettingsPanel';
-import { initialFretboardState, createFretboardState, ET12_DEGREES_GUITAR, ET12_DEGREES_VIOLA, ET12_DEGREES_VIOLIN, ET12_DEGREES_CELLO, ET12_DEGREES_BASS } from './core/models/FretboardState';
-import type { FretboardState, GuitarString, ChordNote } from './core/models/FretboardState';
+import { initialFretboardState, createFretboardState, getStringTuningConfig } from './core/models/FretboardState';
+import type { FretboardState, GuitarString, ChordNote, TuningKey } from './core/models/FretboardState';
 import { oscService } from './core/osc/OscService';
 import { GUITAR_MODELS } from './core/models/GuitarModels';
 import { ET12, DAlessandro, HarryPartch } from './core/math/tunings';
 import './index.css';
-
-
-// D'Alessandro exact Wilson formulas (Hz) and starting degrees
-const DALESSANDRO_FREQS_GUITAR: Record<number, { freq: number, degree: number }> = {
-  1: { freq: 330, degree: 16 },    // E4
-  2: { freq: 247.5, degree: -2 },  // B3 (40 - 42)
-  3: { freq: 198, degree: -15 },   // G3 (27 - 42)
-  4: { freq: 148.5, degree: -33 }, // D3 (9 - 42)
-  5: { freq: 110, degree: -51 },   // A2 (33 - 84)
-  6: { freq: 82.5, degree: -68 },  // E2 (16 - 84)
-  7: { freq: 74.25, degree: -75 }, // D2 (9 - 84)
-  8: { freq: 66, degree: -82 },    // C2 (2 - 84)
-};
-
-const DALESSANDRO_FREQS_VIOLA: Record<number, { freq: number, degree: number }> = {
-  1: { freq: 440, degree: 33 },    // A4
-  2: { freq: 297, degree: 9 },     // D4
-  3: { freq: 198, degree: -15 },   // G3 (27 - 42)
-  4: { freq: 132, degree: -40 },   // C3 (2 - 42)
-};
-
-const DALESSANDRO_FREQS_VIOLIN: Record<number, { freq: number, degree: number }> = {
-  1: { freq: 660, degree: 57 },    // E5
-  2: { freq: 440, degree: 33 },    // A4
-  3: { freq: 297, degree: 9 },     // D4
-  4: { freq: 198, degree: -15 },   // G3
-};
-
-
-// Harry Partch exact base frequencies and starting degrees
-const PARTCH_FREQS_VIOLA: Record<number, { freq: number, degree: number }> = {
-  1: { freq: 441, degree: 51 },               // A+4 (8 + 43)
-  2: { freq: 294, degree: 25 },               // D4 (3/2 * 1)
-  3: { freq: 196, degree: 0 },                // G3 (1/1 * 1)
-  4: { freq: 130.66666666666666, degree: -25 } // C3 (18 - 43)
-};
-
-const PARTCH_FREQS_VIOLIN: Record<number, { freq: number, degree: number }> = {
-  1: { freq: 661.5, degree: 76 },             // E5
-  2: { freq: 441, degree: 51 },               // A4
-  3: { freq: 294, degree: 25 },               // D4
-  4: { freq: 196, degree: 0 },                // G3
-};
-
-
-const DALESSANDRO_FREQS_CELLO: Record<number, { freq: number, degree: number }> = {
-  1: { freq: 220, degree: 33 },    // A3
-  2: { freq: 148.5, degree: 9 },   // D3
-  3: { freq: 99, degree: -15 },    // G2
-  4: { freq: 66, degree: -40 },    // C2
-};
-
-const PARTCH_FREQS_CELLO: Record<number, { freq: number, degree: number }> = {
-  1: { freq: 220.5, degree: 51 },             // A3
-  2: { freq: 147, degree: 25 },               // D3
-  3: { freq: 98, degree: 0 },                 // G2
-  4: { freq: 65.33333333333333, degree: -25 } // C2
-};
-
-
-const DALESSANDRO_FREQS_BASS: Record<number, { freq: number, degree: number }> = {
-  1: { freq: 99, degree: -15 },    // G2
-  2: { freq: 74.25, degree: -33 }, // D2 (G2 / 1.333333333) -> Wait, perfect fourth down! 
-  // Wait, D'Alessandro tuning is by fourths?
-  // 99 / 1.333 = 74.25
-  // A1 = 74.25 / 1.333 = 55.6875 -> degree -51
-  // E1 = 55.6875 / 1.333 = 41.765 -> degree -68
-  3: { freq: 55.6875, degree: -51 }, // A1
-  4: { freq: 41.765625, degree: -68 }, // E1
-};
-
-const PARTCH_FREQS_BASS: Record<number, { freq: number, degree: number }> = {
-  1: { freq: 98, degree: 0 },                 // G2
-  2: { freq: 73.5, degree: -18 },              // D2 (25 - 43)
-  3: { freq: 55.125, degree: -35 },            // A+1 (8 - 43)
-  4: { freq: 41.34375, degree: -53 }           // E1 
-};
-
-const PARTCH_FREQS_GUITAR: Record<number, { freq: number, degree: number }> = {
-  1: { freq: 326.6666666666667, degree: 31 }, // E4 (5/3 * 1)
-  2: { freq: 245, degree: 14 },               // B3 (5/4 * 1)
-  3: { freq: 196, degree: 0 },                // G3 (1/1 * 1)
-  4: { freq: 147, degree: -18 },              // D3 (25 - 43)
-  5: { freq: 110.25, degree: -35 },           // A+2 (8 - 43)
-  6: { freq: 81.66666666666667, degree: -55 },// E2 (31 - 86)
-  7: { freq: 73.5, degree: -61 },             // D2 (25 - 86)
-  8: { freq: 65.33333333333333, degree: -68 },// C2 (18 - 86)
-};
 
 function App() {
   const [fretboardState, setFretboardState] = useState<FretboardState>(initialFretboardState);
@@ -131,6 +43,11 @@ function App() {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Shift') setIsShiftPressed(true);
+      const target = e.target;
+      const isEditing = target instanceof HTMLElement && (
+        target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable
+      );
+      if (isEditing) return;
       if (e.code === 'Space') {
         e.preventDefault(); // Prevent scrolling
         playChord();
@@ -151,110 +68,36 @@ function App() {
     };
   }, [playChord]);
 
-  const handleSelectTuning = (tuningName: 'ET12' | 'DAlessandro' | 'HarryPartch') => {
+  const handleSelectTuning = (tuningName: TuningKey) => {
     const system = tuningName === 'ET12' ? ET12 : (tuningName === 'DAlessandro' ? DAlessandro : HarryPartch);
-    const defaultModel = GUITAR_MODELS[fretboardState.modelId]; // fallback to default freqs for 12-TET
+    const model = GUITAR_MODELS[fretboardState.modelId];
 
     setFretboardState(prev => ({
       ...prev,
       strings: prev.strings.map(s => {
-        let newFreq = s.baseFreq;
-        let startingDegree = s.startingDegree;
-        let defaultDegree = s.defaultDegree;
-        
-        if (tuningName === 'DAlessandro') {
-          let config;
-          if (fretboardState.modelId === 'viola-4-4') config = DALESSANDRO_FREQS_VIOLA[s.id];
-          else if (fretboardState.modelId === 'violin-4-4') config = DALESSANDRO_FREQS_VIOLIN[s.id];
-          else if (fretboardState.modelId === 'cello-4-4') config = DALESSANDRO_FREQS_CELLO[s.id];
-          else if (fretboardState.modelId === 'contrabajo-3-4') config = DALESSANDRO_FREQS_BASS[s.id];
-          else config = DALESSANDRO_FREQS_GUITAR[s.id];
-          
-          if (config) {
-            newFreq = config.freq;
-            startingDegree = config.degree;
-            defaultDegree = config.degree;
-          }
-        } else if (tuningName === 'HarryPartch') {
-          let pConfig;
-          if (fretboardState.modelId === 'viola-4-4') pConfig = PARTCH_FREQS_VIOLA[s.id];
-          else if (fretboardState.modelId === 'violin-4-4') pConfig = PARTCH_FREQS_VIOLIN[s.id];
-          else if (fretboardState.modelId === 'cello-4-4') pConfig = PARTCH_FREQS_CELLO[s.id];
-          else if (fretboardState.modelId === 'contrabajo-3-4') pConfig = PARTCH_FREQS_BASS[s.id];
-          else pConfig = PARTCH_FREQS_GUITAR[s.id];
-          
-          if (pConfig) {
-            newFreq = pConfig.freq;
-            startingDegree = pConfig.degree;
-            defaultDegree = pConfig.degree;
-          }
-        } else if (tuningName === 'ET12') {
-          const defaultString = defaultModel.defaultStrings.find(ds => ds.id === s.id);
-          newFreq = defaultString ? defaultString.baseFreq : s.baseFreq;
-          if (fretboardState.modelId === 'viola-4-4') startingDegree = ET12_DEGREES_VIOLA[s.id] || 0;
-          else if (fretboardState.modelId === 'violin-4-4') startingDegree = ET12_DEGREES_VIOLIN[s.id] || 0;
-          else if (fretboardState.modelId === 'cello-4-4') startingDegree = ET12_DEGREES_CELLO[s.id] || 0;
-          else if (fretboardState.modelId === 'contrabajo-3-4') startingDegree = ET12_DEGREES_BASS[s.id] || 0;
-          else startingDegree = ET12_DEGREES_GUITAR[s.id] || 0;
-          defaultDegree = startingDegree;
-        }
-
+        const cfg = getStringTuningConfig(prev.modelId, tuningName, s.id);
+        const startingDegree = cfg?.degree ?? s.startingDegree ?? 0;
         return {
           ...s,
-          baseFreq: newFreq,
+          baseFreq: cfg?.freq ?? s.baseFreq,
           startingDegree,
-          defaultDegree,
+          defaultDegree: startingDegree,
           tuningSystem: system,
-          totalFrets: tuningName === 'ET12' ? (fretboardState.modelId === 'viola-4-4' || fretboardState.modelId === 'violin-4-4' || fretboardState.modelId === 'cello-4-4' || fretboardState.modelId === 'contrabajo-3-4' ? 25 : 22) : 0,
-          activeFrets: undefined
+          totalFrets: tuningName === 'ET12' ? (model?.isFretless ? 25 : 22) : 0,
+          activeFrets: undefined,
+          ghostFrets: [],
+          activePresetIds: []
         };
       })
     }));
+    setChordNotes([]);
   };
 
   const handleSelectInstrument = (modelId: string) => {
-    // Keep current tuning system but recreate fretboard based on the new model
     const currentSystem = fretboardState.strings[0].tuningSystem;
     const newState = createFretboardState(modelId, currentSystem);
-    
-    // Map base frequencies for specific systems
-    if (currentSystem.name === "D'Alessandro") {
-      newState.strings = newState.strings.map(s => {
-        let config;
-        if (modelId === 'viola-4-4') config = DALESSANDRO_FREQS_VIOLA[s.id];
-        else if (modelId === 'violin-4-4') config = DALESSANDRO_FREQS_VIOLIN[s.id];
-        else if (modelId === 'cello-4-4') config = DALESSANDRO_FREQS_CELLO[s.id];
-        else if (modelId === 'contrabajo-3-4') config = DALESSANDRO_FREQS_BASS[s.id];
-        else config = DALESSANDRO_FREQS_GUITAR[s.id];
-        return {
-          ...s,
-          baseFreq: config ? config.freq : s.baseFreq,
-          startingDegree: config ? config.degree : 0,
-          defaultDegree: config ? config.degree : 0,
-          totalFrets: 0,
-          activeFrets: undefined
-        };
-      });
-    } else if (currentSystem.name === "Harry Partch's 11-limit JI") {
-      newState.strings = newState.strings.map(s => {
-        let pConfig;
-        if (modelId === 'viola-4-4') pConfig = PARTCH_FREQS_VIOLA[s.id];
-        else if (modelId === 'violin-4-4') pConfig = PARTCH_FREQS_VIOLIN[s.id];
-        else if (modelId === 'cello-4-4') pConfig = PARTCH_FREQS_CELLO[s.id];
-        else if (modelId === 'contrabajo-3-4') pConfig = PARTCH_FREQS_BASS[s.id];
-        else pConfig = PARTCH_FREQS_GUITAR[s.id];
-        return {
-          ...s,
-          baseFreq: pConfig ? pConfig.freq : s.baseFreq,
-          startingDegree: pConfig ? pConfig.degree : 0,
-          defaultDegree: pConfig ? pConfig.degree : 0,
-          totalFrets: 0,
-          activeFrets: undefined
-        };
-      });
-    }
-    
-    // Always disable TT when switching instrument (specifically important for Viola/Violin)
+
+    // Always disable TT when switching instrument (specifically important for bowed strings)
     setUseTrueTemperament(false);
     setFretboardState(newState);
     setChordNotes([]);
@@ -308,7 +151,7 @@ function App() {
         clickMode={clickMode}
         onSelectClickMode={setClickMode}
         currentTuningName={currentTuningName}
-        showTTDemo={useTrueTemperament && fretboardState.modelId !== 'viola-4-4' && fretboardState.modelId !== 'violin-4-4' && fretboardState.modelId !== 'cello-4-4' && fretboardState.modelId !== 'contrabajo-3-4'}
+        showTTDemo={useTrueTemperament && !GUITAR_MODELS[fretboardState.modelId]?.isFretless}
         onSelectInstrument={handleSelectInstrument}
         onSelectTuning={handleSelectTuning as any}
         onNewFretboard={handleNewFretboard}

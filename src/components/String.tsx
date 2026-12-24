@@ -3,6 +3,7 @@ import type { GuitarString, ChordNote } from '../core/models/FretboardState';
 import { calculateFretPosition } from '../core/math/physics';
 import { Fretlet } from './Fretlet';
 import { oscService } from '../core/osc/OscService';
+import { GUITAR_MODELS } from '../core/models/GuitarModels';
 
 interface StringProps {
   stringData: GuitarString;
@@ -50,7 +51,7 @@ export const String: React.FC<StringProps> = ({
       };
         }).filter(f => {
       // Physical limit for fretless bowed strings (Viola, Violin, Cello, Contrabajo): no frets past 4/1 ratio (2 octaves)
-      if ((modelId === 'viola-4-4' || modelId === 'violin-4-4' || modelId === 'cello-4-4' || modelId === 'contrabajo-3-4') && f.frequency > stringData.baseFreq * 4 + 0.1) {
+      if (GUITAR_MODELS[modelId]?.isFretless && f.frequency > stringData.baseFreq * 4 + 0.1) {
         return false;
       }
       return f.positionMm <= visibleLengthMm + 0.1;
@@ -121,15 +122,15 @@ export const String: React.FC<StringProps> = ({
   // Visual string thickness: directly based on gauge (e.g. gauge * 3 for visibility)
   const thicknessPx = Math.max(1, stringData.gauge * 3);
   
-  // Visual string material: Nylon plain = semi-transparent white/silver, Wound = textured/colored
-  const isNylon = stringData.material.toLowerCase().includes('nylon plain');
+  // Visual string material: plain vs wound based on explicit model property
+  const isPlain = !stringData.isWound;
   const stringStyle: React.CSSProperties = {
     height: `${thicknessPx}px`,
-    background: isNylon ? 'rgba(255, 255, 255, 0.7)' : undefined,
-    // Note: if not nylon, it falls back to the CSS class default (.guitar-string-visual which has the wound texture)
-    borderTop: isNylon ? 'none' : '1px solid rgba(255,255,255,0.3)',
-    borderBottom: isNylon ? 'none' : '1px solid rgba(0,0,0,0.5)',
-    boxShadow: isNylon ? '0 1px 3px rgba(255,255,255,0.4)' : undefined
+    background: isPlain ? 'rgba(255, 255, 255, 0.7)' : undefined,
+    // Note: if wound, it falls back to the CSS class default (.guitar-string.wound)
+    borderTop: isPlain ? 'none' : '1px solid rgba(255,255,255,0.3)',
+    borderBottom: isPlain ? 'none' : '1px solid rgba(0,0,0,0.5)',
+    boxShadow: isPlain ? '0 1px 3px rgba(255,255,255,0.4)' : undefined
   };
 
   let nutRealDegree: number | undefined = undefined;
@@ -142,7 +143,7 @@ export const String: React.FC<StringProps> = ({
     <div className={`guitar-string-container ${isFlipped ? 'flipped' : ''}`}>
       {/* The physical string visual */}
       <div 
-        className={`guitar-string ${!isNylon ? 'wound' : ''}`}
+        className={`guitar-string ${stringData.isWound ? 'wound' : ''}`}
         style={stringStyle}
       ></div>
       

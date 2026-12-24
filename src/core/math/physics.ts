@@ -18,7 +18,16 @@ export interface StringProperties {
  * @returns The distance from the nut in mm
  */
 export function calculateFretPosition(targetFreq: number, stringProps: StringProperties): number {
-  if (targetFreq <= stringProps.baseFreq) return 0;
+  if (
+    !Number.isFinite(targetFreq) ||
+    !Number.isFinite(stringProps.baseFreq) ||
+    !Number.isFinite(stringProps.scaleLength) ||
+    stringProps.baseFreq <= 0 ||
+    stringProps.scaleLength <= 0 ||
+    targetFreq <= stringProps.baseFreq
+  ) {
+    return 0;
+  }
 
   // 1. Ideal String Math (No compensation)
   // L2 = L1 * (f1 / f2)
@@ -27,11 +36,13 @@ export function calculateFretPosition(targetFreq: number, stringProps: StringPro
 
   // 2. Dynamic Intonation Compensation (True Temperament approximation)
   if (stringProps.useTrueTemperament) {
-    const stretchFactor = stringProps.actionHeight * 0.1; // simplified coefficient
+    const safeActionHeight = Number.isFinite(stringProps.actionHeight) ? Math.max(0, stringProps.actionHeight) : 0;
+    const stretchFactor = safeActionHeight * 0.1; // simplified coefficient
     const massFactor = stringProps.isWound ? 1.02 : 1.0;  // wound strings are stiffer
     const compensation = (fretPositionFromNut / stringProps.scaleLength) * stretchFactor * massFactor;
     fretPositionFromNut -= compensation;
   }
 
-  return fretPositionFromNut;
+  if (!Number.isFinite(fretPositionFromNut)) return 0;
+  return Math.min(stringProps.scaleLength, Math.max(0, fretPositionFromNut));
 }

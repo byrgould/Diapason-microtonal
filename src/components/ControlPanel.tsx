@@ -1,4 +1,5 @@
 import React from 'react';
+import { GUITAR_MODELS } from '../core/models/GuitarModels';
 
 interface ControlPanelProps {
   children?: React.ReactNode;
@@ -99,7 +100,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
         </div>
 
         <div className="action-buttons" style={{ display: 'flex', gap: '0.5rem', marginLeft: '1rem' }}>
-          {currentModelId !== 'viola-4-4' && currentModelId !== 'violin-4-4' && currentModelId !== 'cello-4-4' && currentModelId !== 'contrabajo-3-4' && (
+          {!GUITAR_MODELS[currentModelId]?.isFretless && (
             <button 
               onClick={onToggleTTDemo} 
               style={{ backgroundColor: showTTDemo ? '#ef4444' : '#334155', padding: '0.5rem 1rem', borderRadius: '4px', border: 'none', color: 'white', cursor: 'pointer' }}

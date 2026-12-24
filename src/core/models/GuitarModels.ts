@@ -3,6 +3,8 @@ export interface GuitarModelConfig {
   name: string;
   scaleLength: number; // mm
   maxFrets: number; // Physical limit (usually 21 for this project)
+  isFretless: boolean;
+  visibleFretboardLengthMm?: number; // Exact physical fingerboard length for fretless instruments
   defaultStrings: {
     id: number;
     name: string;
@@ -22,6 +24,7 @@ export const GUITAR_MODELS: Record<string, GuitarModelConfig> = {
     name: 'Pyramid 8-string Classical',
     scaleLength: 650,
     maxFrets: 21,
+    isFretless: false,
     defaultStrings: [
       { id: 1, name: 'e¹', baseFreq: 329.63, gauge: 0.70, isWound: false, material: 'Nylon plain', tension: 7.2, enabled: true, actionHeight: 2.5 },
       { id: 2, name: 'b',  baseFreq: 246.94, gauge: 0.90, isWound: false, material: 'Nylon plain', tension: 6.7, enabled: true, actionHeight: 2.8 },
@@ -38,6 +41,8 @@ export const GUITAR_MODELS: Record<string, GuitarModelConfig> = {
     name: 'Viola 4/4 (16")',
     scaleLength: 375, // mm
     maxFrets: 0, // Not limited by frets, limited by visibleFretboardLength below
+    isFretless: true,
+    visibleFretboardLengthMm: 311,
     defaultStrings: [
       { id: 1, name: 'A4', baseFreq: 440.00, gauge: 0.50, isWound: true, material: 'Steel core, chrome wound', tension: 8.2, enabled: true, actionHeight: 3.0 },
       { id: 2, name: 'D4', baseFreq: 293.66, gauge: 0.70, isWound: true, material: 'Synthetic core, silver wound', tension: 6.1, enabled: true, actionHeight: 3.5 },
@@ -50,6 +55,8 @@ export const GUITAR_MODELS: Record<string, GuitarModelConfig> = {
     name: 'Violín 4/4',
     scaleLength: 328, // mm (typical vibrating string length for 4/4 violin)
     maxFrets: 0, // Not limited by frets, limited by visibleFretboardLength below
+    isFretless: true,
+    visibleFretboardLengthMm: 270,
     defaultStrings: [
       { id: 1, name: 'E5', baseFreq: 659.25, gauge: 0.26, isWound: false, material: 'Steel', tension: 7.8, enabled: true, actionHeight: 2.5 },
       { id: 2, name: 'A4', baseFreq: 440.00, gauge: 0.50, isWound: true, material: 'Synthetic core, aluminum wound', tension: 5.5, enabled: true, actionHeight: 3.0 },
@@ -62,6 +69,8 @@ export const GUITAR_MODELS: Record<string, GuitarModelConfig> = {
     name: 'Violonchelo (Cello) 4/4',
     scaleLength: 690,
     maxFrets: 0,
+    isFretless: true,
+    visibleFretboardLengthMm: 580,
     defaultStrings: [
       { id: 1, name: 'A3', baseFreq: 220.00, gauge: 0.70, isWound: true, material: 'Steel core, chrome wound', tension: 13.0, enabled: true, actionHeight: 5.5 },
       { id: 2, name: 'D3', baseFreq: 146.83, gauge: 0.90, isWound: true, material: 'Steel core, chrome wound', tension: 12.5, enabled: true, actionHeight: 6.5 },
@@ -74,6 +83,8 @@ export const GUITAR_MODELS: Record<string, GuitarModelConfig> = {
     name: 'Contrabajo 3/4 (Orquesta)',
     scaleLength: 1040,
     maxFrets: 0,
+    isFretless: true,
+    visibleFretboardLengthMm: 850,
     defaultStrings: [
       { id: 1, name: 'G2', baseFreq: 98.00, gauge: 1.20, isWound: true, material: 'Steel core, chrome wound', tension: 30.0, enabled: true, actionHeight: 7.0 },
       { id: 2, name: 'D2', baseFreq: 73.42, gauge: 1.50, isWound: true, material: 'Steel core, chrome wound', tension: 29.5, enabled: true, actionHeight: 8.0 },

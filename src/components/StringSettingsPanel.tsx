@@ -31,7 +31,6 @@ export const StringSettingsPanel: React.FC<StringSettingsPanelProps> = ({ fretbo
                   <th>Calibre (mm)</th>
                   <th>Tensión (kg)</th>
                   <th>Material</th>
-                    {fretboardState.strings[0].tuningSystem.name === "Harry Partch's 11-limit JI" && <th>Grado Partch</th>}
                 </tr>
               </thead>
               <tbody>
