@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { oscService } from '../core/osc/OscService';
-import type { OscConfig } from '../core/osc/OscService';
+import type { OscConfig, BridgeWsPort } from '../core/osc/OscService';
 
 interface OscSettingsPanelProps {
   currentTuning: string;
@@ -85,6 +85,19 @@ export const OscSettingsPanel: React.FC<OscSettingsPanelProps> = ({ currentTunin
               onChange={(e) => handleChange('enabled', e.target.checked)} 
               style={{ transform: 'scale(1.2)' }}
             />
+          </div>
+
+          <div style={{ marginBottom: '10px' }}>
+            <label htmlFor="osc-ws-port" style={{ display: 'block', marginBottom: '4px' }}>Puerto Bridge (WS)</label>
+            <select
+              id="osc-ws-port"
+              value={config.wsPort}
+              onChange={(e) => handleChange('wsPort', Number(e.target.value) as BridgeWsPort)}
+              style={{ width: '100%', padding: '4px', borderRadius: '4px', border: '1px solid #64748b', background: '#1e293b', color: 'white' }}
+            >
+              <option value={8081}>8081 (midiControl)</option>
+              <option value={8082}>8082 (Bridge local)</option>
+            </select>
           </div>
 
           <div style={{ marginBottom: '10px' }}>

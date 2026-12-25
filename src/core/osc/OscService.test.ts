@@ -44,6 +44,9 @@ describe('OscService', () => {
     MockWebSocket.instances = [];
     vi.stubGlobal('window', { location: { hostname: 'localhost' } });
     vi.stubGlobal('WebSocket', MockWebSocket);
+    if (typeof localStorage !== 'undefined') {
+      localStorage.clear();
+    }
   });
 
   afterEach(() => {
@@ -114,5 +117,29 @@ describe('OscService', () => {
     service.triggerNote(Number.POSITIVE_INFINITY, false);
     expect(ws.sent).toHaveLength(1);
     service.disconnect();
+  });
+
+  it('supports switching WebSocket bridge port between 8081 and 8082 and persists selection', () => {
+    const service = new OscService();
+    expect(service.getConfig().wsPort).toBe(8081);
+
+    service.connect();
+    const ws8081 = MockWebSocket.instances[0];
+    expect(ws8081.url).toBe('ws://localhost:8081');
+    ws8081.open();
+
+    service.setConfig({ wsPort: 8082 });
+    expect(ws8081.closed).toBe(true);
+    expect(MockWebSocket.instances).toHaveLength(2);
+    const ws8082 = MockWebSocket.instances[1];
+    expect(ws8082.url).toBe('ws://localhost:8082');
+    expect(service.getConfig().wsPort).toBe(8082);
+
+    ws8082.open();
+    const restored = new OscService();
+    expect(restored.getConfig().wsPort).toBe(8082);
+
+    service.disconnect();
+    restored.disconnect();
   });
 });

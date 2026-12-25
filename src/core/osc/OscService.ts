@@ -1,8 +1,38 @@
 import { OSCMessage } from './OSCMessage';
 
+export type BridgeWsPort = 8081 | 8082;
+export const DEFAULT_BRIDGE_WS_PORT: BridgeWsPort = 8081;
+const STORAGE_KEY_WS_PORT = 'diapason_osc_ws_port_v1';
+
+function normalizeBridgeWsPort(port: unknown): BridgeWsPort {
+  const num = typeof port === 'number' ? port : Number(port);
+  return num === 8082 ? 8082 : 8081;
+}
+
+function loadSavedWsPort(): BridgeWsPort {
+  try {
+    if (typeof localStorage === 'undefined') return DEFAULT_BRIDGE_WS_PORT;
+    const raw = localStorage.getItem(STORAGE_KEY_WS_PORT);
+    return raw ? normalizeBridgeWsPort(raw) : DEFAULT_BRIDGE_WS_PORT;
+  } catch {
+    return DEFAULT_BRIDGE_WS_PORT;
+  }
+}
+
+function saveWsPort(port: BridgeWsPort): void {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(STORAGE_KEY_WS_PORT, String(port));
+    }
+  } catch {
+    // Ignore storage write errors (private browsing / restricted environments)
+  }
+}
+
 export interface OscConfig {
   ip: string;
   port: number;
+  wsPort: BridgeWsPort;
   baseRootFloat: number;
   enabled: boolean;
   anchorDegree: number;
@@ -15,6 +45,7 @@ export class OscService {
   private config: OscConfig = {
     ip: '127.0.0.1',
     port: 57120,
+    wsPort: loadSavedWsPort(),
     baseRootFloat: 60.0,
     enabled: false,
     anchorDegree: 60,
@@ -43,7 +74,8 @@ export class OscService {
       this.reconnectTimer = null;
     }
 
-    const wsUrl = `ws://${window.location.hostname || 'localhost'}:8082`;
+    const targetPort = this.config.wsPort;
+    const wsUrl = `ws://${window.location.hostname || 'localhost'}:${targetPort}`;
     const socket = new WebSocket(wsUrl);
     socket.binaryType = 'arraybuffer';
     this.socket = socket;
@@ -51,7 +83,7 @@ export class OscService {
     socket.onopen = () => {
       if (this.socket !== socket) return;
       this.linked = true;
-      this.addLog('Vínculo Bridge Establecido (WS)');
+      this.addLog(`Vínculo Bridge Establecido (WS :${targetPort})`);
     };
 
     socket.onclose = () => {
@@ -112,7 +144,36 @@ export class OscService {
   }
 
   public setConfig(updates: Partial<OscConfig>) {
-    this.config = { ...this.config, ...updates };
+    const prevWsPort = this.config.wsPort;
+    const normalizedUpdates = updates.wsPort !== undefined
+      ? { ...updates, wsPort: normalizeBridgeWsPort(updates.wsPort) }
+      : updates;
+    this.config = { ...this.config, ...normalizedUpdates };
+
+    if (normalizedUpdates.wsPort !== undefined) {
+      saveWsPort(this.config.wsPort);
+    }
+
+    const wsPortChanged = this.config.wsPort !== prevWsPort;
+    if (wsPortChanged && (this.shouldReconnect || this.socket || this.reconnectTimer || this.config.enabled)) {
+      if (this.reconnectTimer) {
+        clearTimeout(this.reconnectTimer);
+        this.reconnectTimer = null;
+      }
+      if (this.socket) {
+        const prevSocket = this.socket;
+        this.socket = null;
+        prevSocket.onopen = null;
+        prevSocket.onclose = null;
+        prevSocket.onerror = null;
+        prevSocket.close();
+      }
+      this.linked = false;
+      this.notifyListeners();
+      this.connect();
+      return;
+    }
+
     if (updates.enabled === true) this.connect();
   }
 
