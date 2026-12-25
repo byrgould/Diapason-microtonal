@@ -30,7 +30,7 @@ export const GuitarNeck: React.FC<GuitarNeckProps> = React.memo(({
     <div
       className={`guitar-neck-wrapper ${isFlipped ? 'flipped' : ''}`}
       style={{
-        width: '100%'
+        padding: isFlipped ? '10px 20px 10px 145px' : '10px 145px 10px 20px'
       }}
     >
       <div className="guitar-neck">
